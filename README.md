@@ -42,7 +42,9 @@ bun run build
 
 ## Project layout
 
-- `src/` contains the Svelte 5 interface; Playground request editing, execution, copying, and response rendering live in `src/features/playground/`.
+- `src/App.svelte` composes the page shell and initializes typed localization context; `src/features/endpoints/` owns endpoint navigation and reference documentation.
+- `src/features/playground/` owns request draft state, request construction, streaming execution, and response rendering; pure TypeScript helpers are tested independently.
+- `src/components/ui/` wraps accessible Bits UI primitives while preserving the existing design tokens.
 - `src/styles/` separates theme, layout, Playground, standards, responsive, and localization styles.
 - `worker/index.ts` registers Hono routes from `worker/routes/`; reusable HTTP logic lives in `worker/lib/`, and deterministic image data lives in `worker/fixtures/`.
 - `shared/` contains endpoint metadata and RFC coverage shared by the API and interface.

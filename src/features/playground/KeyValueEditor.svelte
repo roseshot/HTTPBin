@@ -1,10 +1,10 @@
 <script lang="ts">
 import { Plus, Trash2 } from "@lucide/svelte";
 import Button from "../../components/ui/Button.svelte";
-import { useI18n } from "../../i18n/context.svelte";
+import { getI18n } from "../../i18n/context.svelte";
 import { pair, type Pair } from "./types";
 let {rows=$bindable(),noun}:{rows:Pair[];noun:string} = $props();
-const {t}=useI18n();
+const {t}=getI18n();
 function update(id:number,field:"key"|"value",value:string){rows=rows.map(row=>row.id===id?{...row,[field]:value}:row);}
 </script>
 <div><div class="editor-label">{t("addHint")}</div>

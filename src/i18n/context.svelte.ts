@@ -1,9 +1,11 @@
-import { getContext, setContext } from "svelte";
+import { createContext, onMount } from "svelte";
 import { DEFAULT_LOCALE, RTL_LOCALES, english, locales, resolveLocale, translate, type Locale, type MessageKey, type TranslationMap } from "./schema";
 import { loadLocale } from "./index";
 
 const storageKey = "httpbin-locale";
-const contextKey = Symbol("i18n");
+const [readContext, writeContext] = createContext<I18nContext>();
+
+type I18nContext = { readonly locale: Locale; locales: typeof locales; setLocale: (locale: Locale) => void; t: (key: MessageKey) => string; formatNumber: (value: number) => string; href: (path: string) => string; };
 function initialLocale(): Locale {
   let stored: string | null = null;
   try { stored = localStorage.getItem(storageKey); } catch { /* Optional storage. */ }
@@ -12,7 +14,7 @@ function initialLocale(): Locale {
 
 export function provideI18n() {
   let locale = $state<Locale>(initialLocale());
-  let loaded = $state<{locale: Locale; messages: TranslationMap}>({locale: DEFAULT_LOCALE, messages: english});
+  let loaded = $state.raw<{locale: Locale; messages: TranslationMap}>({locale: DEFAULT_LOCALE, messages: english});
   const messages = $derived(loaded.locale === locale ? loaded.messages : english);
   $effect(() => {
     const current = locale;
@@ -25,7 +27,7 @@ export function provideI18n() {
   $effect(() => {
     document.title = translate(location.pathname === "/standards" ? "rfcTitle" : "playground", messages) + " · HTTPBin Workers";
   });
-  $effect(() => {
+  onMount(() => {
     const onStorage = (event: StorageEvent) => {
       if (event.key !== storageKey) return;
       const known = locales.find(({ code }) => code === event.newValue);
@@ -34,7 +36,8 @@ export function provideI18n() {
     window.addEventListener("storage", onStorage);
     return () => window.removeEventListener("storage", onStorage);
   });
-  const value = {
+  const formatter = $derived(new Intl.NumberFormat(locale));
+  const value: I18nContext = {
     get locale() { return locale; },
     locales,
     setLocale(next: Locale) {
@@ -45,16 +48,16 @@ export function provideI18n() {
       history.replaceState(history.state, "", current.pathname + current.search + current.hash);
     },
     t: (key: MessageKey) => translate(key, messages),
-    formatNumber: (value: number) => new Intl.NumberFormat(locale).format(value),
+    formatNumber: (value: number) => formatter.format(value),
     href(path: string) {
       const url = new URL(path, location.origin);
       url.searchParams.set("lang", locale);
       return url.pathname + url.search + url.hash;
     }
   };
-  setContext(contextKey, value);
+  writeContext(value);
   return value;
 }
-export function useI18n(): ReturnType<typeof provideI18n> {
-  return getContext(contextKey);
+export function getI18n(): I18nContext {
+  return readContext();
 }

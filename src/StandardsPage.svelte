@@ -1,9 +1,9 @@
 <script lang="ts">
 import { ArrowRight, ExternalLink, Info, Layers3, ShieldCheck } from "@lucide/svelte";
 import { rfcUrl, standards, unsupportedCapabilities, type CoverageLevel } from "../shared/standards";
-import { useI18n } from "./i18n/context.svelte";
+import { getI18n } from "./i18n/context.svelte";
 const levels: CoverageLevel[] = ["subset","demonstration","runtime"];
-const {t,href} = useI18n();
+const {t,href} = getI18n();
 const statusLabel = (level: CoverageLevel) => t(level === "subset" ? "subset" : level === "demonstration" ? "demonstration" : "runtimeControlled");
 </script>
 <main class="standards-page" id="main-content"><div class="standards-content">

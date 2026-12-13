@@ -1,8 +1,9 @@
 <script lang="ts">
+import { onDestroy } from "svelte";
 import { ArrowRight, Check, ChevronDown, Copy, Play, RotateCw } from "@lucide/svelte";
 import type { Method } from "../../../shared/endpoints";
 import Button from "../../components/ui/Button.svelte";
-import { useI18n } from "../../i18n/context.svelte";
+import { getI18n } from "../../i18n/context.svelte";
 import { formatRequest, loadRequestTool, requestTools, saveRequestTool, type RequestTool } from "./request-snippets";
 import { formatExchange, type CapturedRequest } from "./request-exchange";
 import type { Result } from "./types";
@@ -25,8 +26,12 @@ function copy(text: string): Promise<void> {
 }
 
 let { method, sentRequest, result, makeRequest, followRedirect=$bindable(), loading, onSend, onCancel, errorMessage, onError }: Props = $props();
-  const { t } = useI18n();
+  const { t } = getI18n();
   let copied = $state(false);
+  let copyTimer: ReturnType<typeof setTimeout> | undefined;
+  let exchangeTimer: ReturnType<typeof setTimeout> | undefined;
+  let destroyed = false;
+  onDestroy(() => { destroyed = true; clearTimeout(copyTimer); clearTimeout(exchangeTimer); });
   let exchangeCopied = $state(false);
   let toolMenuOpen = $state(false);
   let selectedTool = $state<RequestTool>(loadRequestTool((key) => localStorage.getItem(key)));
@@ -76,8 +81,10 @@ let { method, sentRequest, result, makeRequest, followRedirect=$bindable(), load
         ...(request.payload === undefined ? {} : { payload: request.payload }),
         followRedirects: followRedirect,
       }));
+      if (destroyed) return;
       copied = true;
-      window.setTimeout(() => copied = false, 1800);
+      clearTimeout(copyTimer);
+      copyTimer = setTimeout(() => { copied = false; }, 1800);
     } catch (error) { onError(error instanceof Error ? error.message : t("errorCopy")); }
   };
 
@@ -85,8 +92,10 @@ let { method, sentRequest, result, makeRequest, followRedirect=$bindable(), load
     if (!sentRequest || !result) return;
     try {
       await copy(formatExchange(sentRequest, result));
+      if (destroyed) return;
       exchangeCopied = true;
-      window.setTimeout(() => exchangeCopied = false, 1800);
+      clearTimeout(exchangeTimer);
+      exchangeTimer = setTimeout(() => { exchangeCopied = false; }, 1800);
     } catch (error) { onError(error instanceof Error ? error.message : t("errorCopy")); }
   };
 

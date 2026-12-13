@@ -1,67 +1,22 @@
-import type { Method } from "../../../shared/endpoints";
-import { useI18n } from "../../i18n/context.svelte";
-import type { AuthType, BodyMode, Pair, Result, Timeline } from "./types";
+import { onDestroy } from "svelte";
+import { buildRequest, type RequestConfig } from "./build-request";
+import { getI18n } from "../../i18n/context.svelte";
+import type { Result, Timeline } from "./types";
 import { isUnexpectedHtmlResponse } from "./response-content";
 import { captureRequest, type CapturedRequest } from "./request-exchange";
 
-interface RequestConfig {
-  path: string;
-  method: Method;
-  params: Pair[];
-  headers: Pair[];
-  authType: AuthType;
-  username: string;
-  password: string;
-  token: string;
-  bodyMode: BodyMode;
-  body: string;
-  formRows: Pair[];
-  followRedirect: boolean;
-  onResponseStart: () => void;
-}
-
-export function useRequest(config: () => RequestConfig) {
-  const { t, formatNumber } = useI18n();
+export function createRequest(config: () => RequestConfig) {
+  const { t, formatNumber } = getI18n();
   let result = $state.raw<Result | null>(null);
   const setResult = (next: Result | null) => { if (result?.imageUrl && result.imageUrl !== next?.imageUrl) URL.revokeObjectURL(result.imageUrl); result = next; };
   let sentRequest = $state.raw<CapturedRequest | null>(null);
-  const setSentRequest = (next: CapturedRequest | null) => { sentRequest = next; };
   let errorMessage = $state("");
   const setErrorMessage = (next: string) => { errorMessage = next; };
   let loading = $state(false);
-  const setLoading = (next: boolean) => { loading = next; };
   let controllerRef: AbortController | null = null;
-  $effect(() => () => { controllerRef?.abort(); controllerRef = null; setResult(null); });
+  onDestroy(() => { controllerRef?.abort(); controllerRef = null; if (result?.imageUrl) URL.revokeObjectURL(result.imageUrl); });
 
-  const makeRequest = () => {
-    const { path, method, params, headers, authType, username, password, token, bodyMode, body, formRows } = config();
-    if (!path.startsWith("/") || path.startsWith("//")) throw new Error(t("errorPath"));
-    const url = new URL(path, window.location.origin);
-    if (url.origin !== window.location.origin) throw new Error(t("errorCrossOrigin"));
-    for (const item of params) if (item.key.trim()) url.searchParams.append(item.key.trim(), item.value);
-    const requestHeaders = new Headers();
-    for (const item of headers) if (item.key.trim()) requestHeaders.set(item.key.trim(), item.value);
-    if (authType === "basic") requestHeaders.set("authorization", "Basic " + btoa(unescape(encodeURIComponent(username + ":" + password))));
-    if (authType === "bearer") requestHeaders.set("authorization", "Bearer " + token);
-    let payload: BodyInit | undefined;
-    if (method !== "GET" && method !== "HEAD" && method !== "OPTIONS" && bodyMode !== "none") {
-      if (bodyMode === "json") { requestHeaders.set("content-type", "application/json"); payload = body; }
-      else if (bodyMode === "text") { requestHeaders.set("content-type", "text/plain; charset=utf-8"); payload = body; }
-      else if (bodyMode === "binary") { requestHeaders.set("content-type", "application/octet-stream"); payload = body; }
-      else if (bodyMode === "form") {
-        const data = new URLSearchParams();
-        for (const item of formRows) if (item.key) data.append(item.key, item.value);
-        payload = data;
-        requestHeaders.set("content-type", "application/x-www-form-urlencoded");
-      } else if (bodyMode === "multipart") {
-        const data = new FormData();
-        for (const item of formRows) if (item.key) data.append(item.key, item.value);
-        payload = data;
-        requestHeaders.delete("content-type");
-      }
-    }
-    return { url, requestHeaders, ...(payload === undefined ? {} : { payload }) };
-  };
+  const makeRequest = () => buildRequest(config(), window.location.origin, t);
 
   const sendRequest = async () => {
     const { method, followRedirect, onResponseStart } = config();
@@ -72,9 +27,9 @@ export function useRequest(config: () => RequestConfig) {
     controllerRef?.abort();
     const controller = new AbortController();
     controllerRef = controller;
-    setLoading(true);
+    loading = true;
     setResult(null);
-    setSentRequest(captureRequest(input.url, method, input.requestHeaders, input.payload));
+    sentRequest = captureRequest(input.url, method, input.requestHeaders, input.payload);
     onResponseStart();
     const start = performance.now();
     try {
@@ -82,6 +37,7 @@ export function useRequest(config: () => RequestConfig) {
         method, headers: input.requestHeaders, ...(input.payload === undefined ? {} : { body: input.payload }),
         redirect: followRedirect ? "follow" : "manual", signal: controller.signal,
       });
+      if (controller.signal.aborted || controllerRef !== controller) { await response.body?.cancel(); return; }
       const headersList = Array.from(response.headers.entries());
       const type = response.headers.get("content-type") || "application/octet-stream";
       const unexpectedHtml = isUnexpectedHtmlResponse(type, response.status, input.url.pathname);
@@ -89,6 +45,9 @@ export function useRequest(config: () => RequestConfig) {
       let count = 0;
       let size = 0;
       const chunks: Uint8Array[] = [];
+      const isImage = type.startsWith("image/");
+      let decodedBytes = 0;
+      const previewLimit = 2 * 1024 * 1024;
       const timeline: Timeline[] = [{ time: Math.round(performance.now() - start), label: t("headersReceived") }];
       const reader = response.body?.getReader();
       const decoder = new TextDecoder();
@@ -99,10 +58,14 @@ export function useRequest(config: () => RequestConfig) {
           if (done) break;
           size += value.byteLength;
           count++;
-          chunks.push(value);
-          if (!type.startsWith("image/") && !unexpectedHtml && size < 2 * 1024 * 1024) text += decoder.decode(value, { stream: true });
+          if (isImage) chunks.push(value);
+          if (!isImage && !unexpectedHtml && decodedBytes < previewLimit) {
+            const slice = value.subarray(0, previewLimit - decodedBytes);
+            decodedBytes += slice.byteLength;
+            text += decoder.decode(slice, { stream: true });
+          }
           timeline.push({ time: Math.round(performance.now() - start), label: t("chunk") + " " + count + " · " + formatNumber(value.byteLength) + " " + t("bytes") });
-          if (!type.startsWith("image/")) {
+          if (!isImage) {
             setResult({ status: response.status, statusText: response.statusText, elapsed: Math.round(performance.now() - start), headers: headersList,
               text, bytes: size, contentType: type, finalUrl: response.url, redirected: response.redirected, chunks: count,
               timeline: [...timeline], unexpectedHtml });
@@ -125,9 +88,9 @@ export function useRequest(config: () => RequestConfig) {
         finalUrl: response.url, redirected: response.redirected, chunks: count, timeline, unexpectedHtml,
         ...(warning === undefined ? {} : { warning }) });
     } catch (error) {
-      if (!controller.signal.aborted) setErrorMessage(error instanceof Error ? error.message : t("errorFailed"));
+      if (!controller.signal.aborted && controllerRef === controller) setErrorMessage(error instanceof Error ? error.message : t("errorFailed"));
     } finally {
-      if (controllerRef === controller) { setLoading(false); controllerRef = null; }
+      if (controllerRef === controller) { loading = false; controllerRef = null; }
     }
   };
 
@@ -135,9 +98,9 @@ export function useRequest(config: () => RequestConfig) {
   const resetRequest = () => {
     controllerRef?.abort();
     controllerRef = null;
-    setLoading(false);
+    loading = false;
     setResult(null);
-    setSentRequest(null);
+    sentRequest = null;
     setErrorMessage("");
   };
 

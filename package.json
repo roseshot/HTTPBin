@@ -8,7 +8,7 @@
     "build": "bun run typecheck && vite build",
     "preview": "vite preview",
     "test": "bun test && bun run test:browser",
-    "typecheck": "tsc --noEmit && svelte-check --tsconfig ./tsconfig.json",
+    "typecheck": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings && tsc --noEmit",
     "deploy": "bun run build && wrangler deploy",
     "lint": "oxlint --deny-warnings .",
     "test:browser": "vitest run --config vitest.config.ts"
@@ -16,7 +16,9 @@
   "dependencies": {
     "hono": "^4.13.23",
     "svelte": "^5.57.0",
-    "@lucide/svelte": "^1.88.0"
+    "@lucide/svelte": "^1.88.0",
+    "bits-ui": "^2.24.1",
+    "@internationalized/date": "^3.12.4"
   },
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.72.1",

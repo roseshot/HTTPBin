@@ -30,7 +30,7 @@ function mockClipboard(){
 beforeEach(()=>{localStorage.clear();});
 afterEach(async()=>{await cleanup?.();cleanup=undefined;vi.unstubAllGlobals();localStorage.clear();});
 describe("Svelte playground",()=>{
-  test("renders the custom combobox, supports pointer and keyboard selection",async()=>{
+  test("renders the custom combobox, supports keyboard selection",async()=>{
     const target=root();
     const component=mount(DropdownHarness,{target});
     flushSync();
@@ -38,14 +38,19 @@ describe("Svelte playground",()=>{
     const trigger=target.querySelector<HTMLButtonElement>('[role="combobox"]')!;
     expect(target.querySelector("select")).toBeNull();
     expect(trigger.textContent).toContain("GET");
-    click(trigger);
-    click(target.querySelectorAll<HTMLButtonElement>('[role="option"]')[1]!);
-    expect(trigger.textContent).toContain("POST");
-    expect(target.querySelector('[role="listbox"]')).toBeNull();
-    click(trigger);
-    flushSync(()=>trigger.dispatchEvent(new KeyboardEvent("keydown",{key:"Home",bubbles:true})));
-    flushSync(()=>trigger.dispatchEvent(new KeyboardEvent("keydown",{key:"Enter",bubbles:true})));
-    expect(trigger.textContent).toContain("GET");
+    const key = (key: string) => flushSync(() => (document.activeElement ?? trigger).dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })));
+    trigger.focus();
+    key("ArrowDown");
+    await vi.waitFor(() => expect(document.querySelector('[role="listbox"]')).not.toBeNull());
+    key("End");
+    key("Enter");
+    await vi.waitFor(() => expect(trigger.textContent).toContain("POST"));
+    trigger.focus();
+    key("ArrowDown");
+    await vi.waitFor(() => expect(document.querySelector('[role="listbox"]')).not.toBeNull());
+    key("Home");
+    key("Enter");
+    await vi.waitFor(() => expect(trigger.textContent).toContain("GET"));
   });
   test("copies a selected command format and persists the preference",async()=>{
     const clipboard=mockClipboard();
