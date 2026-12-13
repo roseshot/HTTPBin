@@ -1,6 +1,6 @@
 import type { Hono } from "hono";
 import { endpoints } from "../../shared/endpoints";
-import { encoder, intParam, json } from "../lib/http";
+import { encoder, intParam, json, sleep } from "../lib/http";
 import { openApi, swagger } from "../lib/openapi";
 import { ACCEPT_QUERY, boundedBody, digestBytes, digestField, matchDigestField, preferMinimal, problem, type DigestAlgorithm } from "../lib/protocol";
 
@@ -114,7 +114,95 @@ export function registerModernRoutes(app: Hono): void {
     "example-dictionary": "count=42, active, updated=@1735689600",
   }));
   
-  app.get("/openapi.json", (c) => json(openApi(new URL(c.req.url).origin)));
+  // RFC 10036: response-side incremental forwarding; intermediaries may ignore it.
+  app.on(["GET", "HEAD"], "/stream/incremental/:n", (c) => {
+    const count = intParam(c.req.param("n"), 100, 1);
+    const interval = intParam(c.req.query("interval") ?? "100", 1000);
+    if (count === null || interval === null || (count - 1) * interval > 10000) {
+      return problem("Use 1-100 records, an interval of 0-1000 ms, and at most 10 seconds total delay.", 400);
+    }
+    const headers = { "content-type": "application/x-ndjson; charset=utf-8", "cache-control": "no-store", incremental: "?1" };
+    if (c.req.method === "HEAD") return new Response(null, { headers });
+    let index = 0;
+    let cancelled = false;
+    const body = new ReadableStream<Uint8Array>({
+      async pull(controller) {
+        if (index > 0 && interval > 0) await sleep(interval);
+        if (cancelled) return;
+        controller.enqueue(encoder.encode(JSON.stringify({ id: index++ }) + "\n"));
+        if (index === count) controller.close();
+      },
+      cancel() { cancelled = true; },
+    });
+    return new Response(body, { headers });
+  });
+
+  // RFC 9875: bounded, opaque group identifiers; no local cache is maintained.
+  const groupNames = (primary: string, url: string): string[] | null => {
+    const names = [primary, ...new URL(url).searchParams.getAll("group")];
+    if (names.length > 32 || names.some((name) => !/^[A-Za-z0-9_-]{1,32}$/.test(name))) return null;
+    return [...new Set(names)];
+  };
+  const groupField = (names: string[]) => names.map((name) => '"' + name + '"').join(", ");
+  app.get("/cache/groups/:group", (c) => {
+    const names = groupNames(c.req.param("group"), c.req.url);
+    if (!names) return problem("Use 1-32 groups of 1-32 ASCII letters, digits, underscores or hyphens.", 400);
+    return json({ groups: names }, 200, { "cache-control": "public, max-age=60", "cache-groups": groupField(names) });
+  });
+  app.post("/cache/groups/:group/invalidate", (c) => {
+    const names = groupNames(c.req.param("group"), c.req.url);
+    if (!names) return problem("Use 1-32 groups of 1-32 ASCII letters, digits, underscores or hyphens.", 400);
+    return new Response(null, { status: 204, headers: { "cache-control": "no-store", "cache-group-invalidation": groupField(names) } });
+  });
+
+  // RFC 9727 / RFC 9264: discover this service and its documentation.
+  app.get("/.well-known/api-catalog", (c) => {
+    const origin = new URL(c.req.url).origin;
+    const catalog = { linkset: [{
+      anchor: origin + "/",
+      "service-desc": [{ href: origin + "/openapi.json", type: "application/json" }],
+      "service-doc": [{ href: origin + "/docs", type: "text/html" }],
+    }] };
+    return new Response(JSON.stringify(catalog, null, 2) + "\n", {
+      headers: {
+        "content-type": 'application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"',
+        "cache-control": "no-store",
+      },
+    });
+  });
+
+  // RFC 9652: a Structured Field list of URI-template strings, not Link syntax.
+  app.get("/links/template", () => json({ variables: { page: "Page index (1-100)" } }, 200, {
+    "link-template": '"/links/header{?page}"; rel="collection"',
+  }));
+
+  // RFC 9211: synthetic cache observations, not Cloudflare cache telemetry.
+  app.get("/cache/status", (c) => {
+    const scenario = c.req.query("scenario") ?? "hit";
+    const fields = {
+      hit: "HTTPBinFixture; hit; ttl=60",
+      miss: "HTTPBinFixture; fwd=uri-miss; stored",
+      stale: "HTTPBinFixture; fwd=stale; fwd-status=304",
+    } as const;
+    if (scenario !== "hit" && scenario !== "miss" && scenario !== "stale") return problem("Cache scenario must be hit, miss or stale.", 400);
+    return json({ simulated: true, scenario }, 200, { "cache-status": fields[scenario] });
+  });
+
+  // RFC 9209: simulated intermediary outcomes; never connect to a next hop.
+  app.get("/proxy/status", (c) => {
+    const scenario = c.req.query("scenario") ?? "ok";
+    if (scenario === "ok") return json({ simulated: true, scenario }, 200, { "proxy-status": "HTTPBinFixture; received-status=200" });
+    if (scenario !== "dns_error" && scenario !== "connection_refused" && scenario !== "connection_timeout") {
+      return problem("Proxy scenario must be ok, dns_error, connection_refused or connection_timeout.", 400);
+    }
+    return problem("Simulated proxy error: " + scenario, scenario === "connection_timeout" ? 504 : 502, {
+      "proxy-status": "HTTPBinFixture; error=" + scenario,
+    });
+  });
+
+  app.get("/openapi.json", (c) => json(openApi(new URL(c.req.url).origin), 200, {
+    link: '</.well-known/api-catalog>; rel="api-catalog"',
+  }));
   app.get("/spec.json", (c) => json(swagger(new URL(c.req.url).origin)));
   app.get("/__meta/endpoints", () => json(endpoints));
 }
