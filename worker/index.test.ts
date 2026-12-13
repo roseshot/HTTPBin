@@ -150,6 +150,78 @@ describe("HTTP response behavior", () => {
   });
 });
 
+describe("Modern HTTP extension fixtures", () => {
+  test("streams bounded incremental NDJSON and handles HEAD", async () => {
+    const response = await app.request("/stream/incremental/3?interval=0");
+    expect(response.status).toBe(200);
+    expect(response.headers.get("incremental")).toBe("?1");
+    expect(response.headers.get("content-type")).toContain("application/x-ndjson");
+    expect((await response.text()).trim().split("\n").map((line) => object(JSON.parse(line)).id)).toEqual([0, 1, 2]);
+    const head = await app.request("/stream/incremental/3", { method: "HEAD" });
+    expect(head.headers.get("incremental")).toBe("?1");
+    expect(await head.text()).toBe("");
+    expect((await app.request("/stream/incremental/100?interval=1000")).status).toBe(400);
+    expect((await app.request("/stream/incremental/0")).status).toBe(400);
+    expect((await app.request("/stream/incremental/3?interval=-1")).status).toBe(400);
+    const cancel = await app.request("/stream/incremental/5?interval=100");
+    await cancel.body?.cancel();
+  });
+  test("emits cache groups and only invalidates on unsafe methods", async () => {
+    const grouped = await app.request("/cache/groups/demo?group=other&group=demo");
+    expect(grouped.headers.get("cache-groups")).toBe('"demo", "other"');
+    expect(grouped.headers.get("cache-control")).toBe("public, max-age=60");
+    expect(object(await grouped.json()).groups).toEqual(["demo", "other"]);
+    const many = await app.request("/cache/groups/demo?" + Array.from({ length: 31 }, (_, i) => "group=g" + i).join("&"));
+    expect(many.headers.get("cache-groups")?.split(", ")).toHaveLength(32);
+    const path = "/cache/groups/demo/invalidate?group=other";
+    const invalidated = await app.request(path, { method: "POST" });
+    expect(invalidated.status).toBe(204);
+    expect(invalidated.headers.get("cache-group-invalidation")).toBe('"demo", "other"');
+    expect(await invalidated.text()).toBe("");
+    expect((await app.request(path)).status).toBe(405);
+    expect((await app.request(path, { method: "OPTIONS" })).headers.get("allow")).toBe("OPTIONS, POST");
+    expect((await app.request("/cache/groups/demo?group=%22")).status).toBe(400);
+    expect((await app.request("/cache/groups/" + "a".repeat(33))).status).toBe(400);
+  });
+  test("publishes API discovery and templated links", async () => {
+    const catalog = await app.request("https://example.test/.well-known/api-catalog");
+    expect(catalog.headers.get("content-type")).toBe('application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"');
+    expect(await catalog.json()).toEqual({ linkset: [{
+      anchor: "https://example.test/",
+      "service-desc": [{ href: "https://example.test/openapi.json", type: "application/json" }],
+      "service-doc": [{ href: "https://example.test/docs", type: "text/html" }],
+    }] });
+    expect((await app.request("/openapi.json")).headers.get("link")).toContain('rel="api-catalog"');
+    expect((await app.request("/links/template")).headers.get("link-template")).toBe('"/links/header{?page}"; rel="collection"');
+  });
+  test("simulates cache and proxy status without real forwarding", async () => {
+    const hit = await app.request("/cache/status");
+    expect(hit.headers.get("cache-status")).toBe("HTTPBinFixture; hit; ttl=60");
+    expect(object(await hit.json()).simulated).toBe(true);
+    expect((await app.request("/cache/status?scenario=miss")).headers.get("cache-status")).toContain("fwd=uri-miss");
+    expect((await app.request("/cache/status?scenario=stale")).headers.get("cache-status")).toContain("fwd-status=304");
+    expect((await app.request("/cache/status?scenario=invalid")).status).toBe(400);
+    expect((await app.request("/proxy/status")).headers.get("proxy-status")).toContain("received-status=200");
+    for (const [scenario, status] of [["dns_error", 502], ["connection_refused", 502], ["connection_timeout", 504]] as const) {
+      const response = await app.request("/proxy/status?scenario=" + scenario);
+      expect(response.status).toBe(status);
+      expect(response.headers.get("proxy-status")).toBe("HTTPBinFixture; error=" + scenario);
+      expect(object(await response.json()).status).toBe(status);
+    }
+    expect((await app.request("/proxy/status?scenario=invalid")).status).toBe(400);
+  });
+  test("documents extension media types, statuses and headers", async () => {
+    const spec = object(await (await app.request("/openapi.json")).json());
+    const paths = object(spec.paths);
+    const response = (path: string, method: string, code: string) => object(object(object(object(paths[path])[method]).responses)[code]);
+    expect(object(response("/stream/incremental/{n}", "get", "200").headers).Incremental).toBeDefined();
+    expect(object(response("/.well-known/api-catalog", "get", "200").content)["application/linkset+json"]).toBeDefined();
+    expect(response("/cache/groups/{group}/invalidate", "post", "204").content).toBeUndefined();
+    expect(object(response("/proxy/status", "get", "504").headers)["Proxy-Status"]).toBeDefined();
+    expect(response("/stream/incremental/{n}", "head", "200").content).toBeUndefined();
+  });
+});
+
 describe("Image responses", () => {
   for (const format of ["png", "jpeg", "webp"] as const) {
     test(`serves a 180x120 ${format.toUpperCase()} image`, async () => {
