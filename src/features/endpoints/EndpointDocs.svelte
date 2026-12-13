@@ -34,3 +34,25 @@
       <div class="info-callout"><Info size={16}/><div><strong>{t("runtime")}</strong><br/>{t("runtimeHelp")} <a class="standards-inline-link" href={href("/standards")}>{t("rfcLink")} →</a></div></div>
       <div class="footer-note"><ShieldCheck size={14}/> {t("footDocs")}</div>
     </article>
+
+<style>
+.docs { overflow-y: auto; padding: 34px clamp(24px, 4vw, 64px) 70px; background: var(--bg); }
+.breadcrumb { display: flex; align-items: center; gap: 9px; color: var(--subtle); font-size: 12px; margin-bottom: 26px; }
+.breadcrumb strong { color: var(--muted); font-weight: 500; }
+.docs h1 { font-size: clamp(27px, 2.3vw, 37px); font-weight: 780; letter-spacing: -.9px; line-height: 1.15; margin: 0 0 15px; }
+.docs-intro { color: var(--muted); max-width: 580px; line-height: 1.8; font-size: 13px; }
+.endpoint-heading { display: flex; gap: 9px; align-items: center; margin: 29px 0 20px; }
+.path-code { font-family: var(--mono); font-size: 12px; color: var(--text); padding: 8px 11px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 7px; overflow-wrap: anywhere; }
+.section { margin-top: 36px; }
+.section-title { font-weight: 720; font-size: 15px; letter-spacing: -.35px; margin: 0 0 14px; }
+.section-subtitle { font-size: 12px; margin: -5px 0 15px; color: var(--muted); }
+.code-card { border: 1px solid var(--border); border-radius: 10px; background: var(--panel); overflow: hidden; }
+.code-card-top { display: flex; justify-content: space-between; align-items: center; padding: 10px 15px; border-bottom: 1px solid var(--border-light); color: var(--subtle); font-size: 12px; }
+.code-card pre { margin: 0; padding: 17px; font-size: 12px; color: var(--text); overflow-x: auto; font-family: var(--mono); line-height: 1.85; }
+.response-status { color: var(--success); font-weight: 700; }
+.info-callout { display: flex; gap: 11px; padding: 14px; background: var(--accent-soft); border: 1px solid var(--accent-border); border-radius: 9px; color: var(--muted); line-height: 1.6; font-size: 12px; margin-top: 35px; }
+.info-callout :global(svg) { color: var(--accent); flex: 0 0 auto; margin-top: 2px; }
+.path-code, .code-card pre { direction: ltr; }
+@media (max-width: 1350px) { .docs { padding: 28px 24px 60px; } }
+@media (max-width: 1020px) { .docs { display: none; } }
+</style>

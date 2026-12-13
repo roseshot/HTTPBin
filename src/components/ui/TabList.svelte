@@ -28,3 +28,11 @@
     </Tabs.Content>
   {/each}
 </Tabs.Root>
+
+<style>
+:global(.tab-list) { padding: 4px; border: 1px solid var(--border); border-radius: 9px; background: var(--bg); display: flex; gap: 6px; margin-bottom: 17px; overflow-x: auto; }
+:global(.tab-trigger) { border: 0; border-radius: 6px; background: transparent; color: var(--muted); padding: 7px 10px; font-size: 12px; white-space: nowrap; }
+:global(.tab-trigger:hover) { color: var(--text); }
+:global(.tab-trigger[data-active]) { color: var(--accent); background: var(--accent-soft); font-weight: 700; }
+:global(.tab-panel) { min-height: 126px; }
+</style>

@@ -22,3 +22,10 @@
   <EndpointDocs {selected}/>
   <Playground {model}/>
 </main>
+
+<style>
+.workspace { display: grid; grid-template-columns: 245px minmax(300px, .9fr) minmax(410px, 1.2fr); flex: 1; min-height: 0; }
+@media (max-width: 1350px) { .workspace { grid-template-columns: 215px minmax(250px, .9fr) minmax(365px, 1.2fr); } }
+@media (max-width: 1020px) { .workspace { grid-template-columns: 195px minmax(0, 1fr); } }
+@media (max-width: 650px) { .workspace { display: flex; flex-direction: column; overflow: visible; } }
+</style>

@@ -39,3 +39,16 @@
   {/snippet}
   </TabList>
 </div>
+
+<style>
+.request-bar { display: flex; gap: 8px; padding: 6px; background: var(--bg); border: 1px solid var(--border); border-radius: 9px; }
+.request-bar input { background: transparent; border: 0; color: var(--text); outline: 0; width: 100%; min-width: 0; font-family: var(--mono); font-size: 12px; }
+.help-text { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; color: var(--subtle); font-size: 12px; margin: 10px 1px 19px; }
+.help-text code { color: var(--muted); font-size: 12px; }
+.editor { background: var(--bg); border: 1px solid var(--border); border-radius: 8px; color: var(--text); width: 100%; padding: 13px 14px; resize: vertical; min-height: 125px; font-family: var(--mono); font-size: 12px; outline: none; line-height: 1.7; }
+.editor:focus { border-color: var(--accent); }
+.request-tabs { margin-top: 23px; }
+.request-bar, .help-text code, .editor { direction: ltr; }
+.request-bar { background: var(--bg); }
+.request-bar:focus-within { border-color: var(--accent); }
+</style>

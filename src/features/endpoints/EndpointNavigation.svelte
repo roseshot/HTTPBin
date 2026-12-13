@@ -48,3 +48,23 @@
         </div>
       {:else}<p class="result-hint">{t("noMatch")}</p>{/each}
     </aside>
+
+<style>
+.sidebar { background: var(--sidebar); border-inline-end: 1px solid var(--border-light); overflow-y: auto; padding: 22px 12px 24px; }
+.sidebar-heading { display: flex; justify-content: space-between; align-items: center; padding: 0 12px 16px; }
+.sidebar-heading strong { font-size: 12px; font-weight: 750; letter-spacing: .3px; }
+.search-box { display: flex; align-items: center; gap: 9px; padding: 0 10px; height: 37px; background: var(--panel); border: 1px solid var(--border); border-radius: 8px; color: var(--subtle); margin: 0 6px 23px; }
+.search-box input { outline: none; width: 100%; border: 0; background: transparent; color: var(--text); font-size: 12px; min-width: 0; }
+.search-box input::placeholder { color: var(--subtle); }
+.shortcut { border: 1px solid var(--border); border-radius: 4px; color: var(--subtle); font-size: 12px; padding: 0 4px; }
+.nav-section { margin-bottom: 13px; }
+.nav-heading { display: flex; align-items: center; width: 100%; gap: 8px; text-align: start; color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .45px; padding: 8px 11px; text-transform: uppercase; background: transparent; border: 0; }
+.nav-heading :global(svg:last-child) { margin-inline-start: auto; opacity: .7; }
+.nav-item { display: flex; align-items: center; width: 100%; gap: 10px; min-width: 0; border: 1px solid transparent; border-radius: 7px; color: var(--muted); background: transparent; text-align: start; padding: 8px 10px; margin: 1px 0; }
+.nav-item:hover { color: var(--text); background: var(--panel-2); }
+.nav-item.active { color: var(--text); border-color: var(--accent-border); background: var(--accent-soft); }
+.nav-item .nav-path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; font-family: var(--mono); }
+.nav-path { direction: ltr; text-align: start; }
+@media (max-width: 1350px) { .sidebar { padding-inline: 8px; } }
+@media (max-width: 650px) { .sidebar { max-height: 250px; flex: 0 0 auto; border-bottom: 1px solid var(--border); border-inline-end: 0; } }
+</style>

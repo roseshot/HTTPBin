@@ -114,7 +114,28 @@ let { method, sentRequest, result, makeRequest, followRedirect=$bindable(), load
     </div>{/if}
   </div>
   <Button variant="secondary" size="small" class="copy-exchange" disabled={!sentRequest||!result||loading} onclick={()=>void copyBoth()}>{#if exchangeCopied}<Check size={14}/>{:else}<Copy size={14}/>{/if}{exchangeCopied?t("copied"):t("copyExchange")}</Button>
-  <Button variant="primary" class="send" disabled={loading} onclick={onSend}>{#if loading}<RotateCw size={15} class="animate-spin"/>{:else}<Play size={15} fill="currentColor"/>{/if}{loading?t("sending"):t("send")}<ArrowRight size={15}/></Button>
+  <Button variant="primary" class="send" disabled={loading} onclick={onSend}>{#if loading}<RotateCw size={15} class="request-spinner"/>{:else}<Play size={15} fill="currentColor"/>{/if}{loading?t("sending"):t("send")}<ArrowRight size={15}/></Button>
   {#if loading}<Button variant="ghost" size="icon" aria-label={t("cancel")} onclick={onCancel}>×</Button>{/if}
 </div>
 {#if errorMessage}<p class="tooltip-error" role="alert">{errorMessage}</p>{/if}
+
+<style>
+.request-actions { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; margin-top: 15px; gap: 10px; }
+.request-actions :global(.copy-exchange) { flex: 0 0 auto; }
+.request-actions :global(.send) { flex: 1; padding: 11px; font-size: 12px; }
+.copy-split { display: inline-flex; position: relative; flex: 0 0 auto; }
+.copy-split :global(.copy-split-main) { border-start-end-radius: 0; border-end-end-radius: 0; }
+.copy-split :global(.copy-split-arrow) { border-start-start-radius: 0; border-end-start-radius: 0; border-inline-start: 0; padding-inline: 7px; }
+.copy-split :global(.copy-split-arrow[aria-expanded="true"]) { background: var(--panel-3); }
+.copy-menu { position: absolute; z-index: 20; top: calc(100% + 6px); inset-inline-start: 0; min-width: 182px; padding: 5px; background: var(--panel); border: 1px solid var(--border); border-radius: 9px; box-shadow: 0 12px 26px #0003; }
+.copy-menu-item { display: block; width: 100%; padding: 9px 10px; text-align: start; background: transparent; border: 0; border-radius: 6px; color: var(--text); font-size: 12px; white-space: nowrap; }
+.copy-menu-item:hover, .copy-menu-item:focus-visible { background: var(--panel-3); outline: none; }
+.copy-menu-item[aria-current="true"] { color: var(--accent); font-weight: 700; }
+.checkbox-row { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px; }
+.checkbox-row input { accent-color: var(--accent-fill); }
+.tooltip-error { margin-top: 9px; color: var(--danger); font-size: 12px; }
+.request-actions :global(.request-spinner) { animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.request-actions :global(.send) { min-height: 42px; }
+.copy-menu { box-shadow: 0 12px 26px var(--shadow); }
+</style>

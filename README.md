@@ -45,7 +45,7 @@ bun run build
 - `src/App.svelte` composes the page shell and initializes typed localization context; `src/features/endpoints/` owns endpoint navigation and reference documentation.
 - `src/features/playground/` owns request draft state, request construction, streaming execution, and response rendering; pure TypeScript helpers are tested independently.
 - `src/components/ui/` wraps accessible Bits UI primitives while preserving the existing design tokens.
-- `src/styles/` contains shared theme, layout, Playground, standards, and adaptive (responsive/RTL) styles.
+- `src/app.css` defines shared native CSS tokens, resets, and common form/documentation primitives. Components own their scoped styles and responsive rules; Bits UI portal selectors remain global. No utility-CSS framework is required.
 - `worker/index.ts` registers Hono routes from `worker/routes/`; reusable HTTP logic lives in `worker/lib/`, and deterministic image data lives in `worker/fixtures/`.
 - `shared/` contains endpoint metadata and RFC coverage shared by the API and interface.
 - Tests live beside their modules; `tests/` contains Vitest interaction tests. Keep editable state with its closest owner (`$state`), use `$derived` for computed values, and reserve effects for external synchronization. Request construction stays framework-independent; lifecycle cleanup handles pending requests, object URLs and timers.

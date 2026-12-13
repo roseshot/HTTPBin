@@ -16,3 +16,9 @@ function update(id:number,field:"key"|"value",value:string){rows=rows.map(row=>r
 </div>
 {/each}
 <button class="add-row" onclick={()=>{rows=[...rows,pair()];}}><Plus size={13}/> {t("add")} {noun.toLowerCase()}</button></div>
+
+<style>
+.field-row { display: grid; grid-template-columns: 1fr 1.4fr 30px; gap: 7px; align-items: center; margin: 7px 0; }
+.add-row { border: 1px dashed var(--border); border-radius: 7px; background: transparent; color: var(--muted); padding: 8px 11px; display: inline-flex; align-items: center; gap: 6px; margin-top: 7px; font-size: 12px; }
+.add-row:hover { color: var(--text); border-color: var(--accent); }
+</style>

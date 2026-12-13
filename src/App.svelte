@@ -15,3 +15,8 @@
     <Explorer/>
   {/if}
 </div>
+
+<style>
+.shell { display: flex; flex-direction: column; height: 100vh; min-height: 650px; overflow: hidden; }
+@media (max-width: 650px) { .shell { height: auto; min-height: 100dvh; overflow: visible; } }
+</style>
