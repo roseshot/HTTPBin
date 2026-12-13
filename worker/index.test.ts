@@ -111,6 +111,36 @@ describe("HTTP response behavior", () => {
     const lines = (await response.text()).trim().split("\n").map((line) => object(JSON.parse(line)));
     expect(lines.map((line) => line.id)).toEqual([0, 1, 2]);
   });
+  test("simulates retryable responses with delay-seconds and HTTP-date", async () => {
+    const response = await app.request("/retry-after/5");
+    expect(response.status).toBe(503);
+    expect(response.headers.get("retry-after")).toBe("5");
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(response.headers.get("content-type")).toContain("application/problem+json");
+    expect(object(await response.json()).title).toBe("Service Unavailable");
+    const before = Date.now();
+    const limited = await app.request("/retry-after/60?status=429&format=date");
+    expect(limited.status).toBe(429);
+    const retryTime = Date.parse(limited.headers.get("retry-after") || "");
+    expect(retryTime).toBeGreaterThanOrEqual(before + 59000);
+    expect(retryTime).toBeLessThanOrEqual(Date.now() + 60000);
+    for (const path of ["/retry-after/-1", "/retry-after/86401", "/retry-after/1.5", "/retry-after/1?status=200", "/retry-after/1?format=invalid"]) {
+      expect((await app.request(path)).status).toBe(400);
+    }
+    const head = await app.request("/retry-after/0", { method: "HEAD" });
+    expect(head.status).toBe(503);
+    expect(head.headers.get("retry-after")).toBe("0");
+    expect(await head.text()).toBe("");
+    const options = await app.request("/retry-after/5", { method: "OPTIONS" });
+    expect(options.status).toBe(204);
+    expect(options.headers.get("allow")).toContain("GET");
+    expect((await app.request("/retry-after/5", { method: "POST" })).status).toBe(405);
+    const spec = object(await (await app.request("/openapi.json")).json());
+    const path = object(object(spec.paths)["/retry-after/{seconds}"]);
+    const responses = object(object(path.get).responses);
+    expect(responses["429"]).toBeDefined();
+    expect(responses["503"]).toBeDefined();
+  });
   test("returns OpenAPI and Swagger specifications", async () => {
     const openapi = object(await (await app.request("/openapi.json")).json());
     const swagger = object(await (await app.request("/spec.json")).json());
