@@ -5,7 +5,6 @@
   import { getI18n } from "../i18n/context.svelte";
 
   let { showStandards }: { showStandards: boolean } = $props();
-  declare const __HTTPBIN_GIT_VERSION__: string;
   const gitVersion = typeof __HTTPBIN_GIT_VERSION__ !== "undefined" ? __HTTPBIN_GIT_VERSION__ : "dev";
   type Theme = "dark" | "light";
   const THEME_KEY = "httpbin-theme";

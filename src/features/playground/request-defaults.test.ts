@@ -78,7 +78,7 @@ describe("Endpoint Playground defaults", () => {
     const digest = sample("/digest/verify");
     expect(digest.method).toBe("POST");
     expect(digest.bodyMode).toBe("text");
-    const digestHeaders = new Headers(digest.headers.map(({ key, value }) => [key, value]));
+    const digestHeaders = new Headers(digest.headers.map(({ key, value }): [string, string] => [key, value]));
     const response = await app.request(requestUrl(digest), {
       method: digest.method,
       headers: digestHeaders,
