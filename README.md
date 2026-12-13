@@ -45,12 +45,12 @@ bun run build
 - `src/App.svelte` composes the page shell and initializes typed localization context; `src/features/endpoints/` owns endpoint navigation and reference documentation.
 - `src/features/playground/` owns request draft state, request construction, streaming execution, and response rendering; pure TypeScript helpers are tested independently.
 - `src/components/ui/` wraps accessible Bits UI primitives while preserving the existing design tokens.
-- `src/styles/` separates theme, layout, Playground, standards, responsive, and localization styles.
+- `src/styles/` contains shared theme, layout, Playground, standards, and adaptive (responsive/RTL) styles.
 - `worker/index.ts` registers Hono routes from `worker/routes/`; reusable HTTP logic lives in `worker/lib/`, and deterministic image data lives in `worker/fixtures/`.
 - `shared/` contains endpoint metadata and RFC coverage shared by the API and interface.
-- Tests live beside the corresponding modules or in `worker/` for API-level integration coverage.
+- Tests live beside their modules; `tests/` contains Vitest interaction tests. Keep editable state with its closest owner (`$state`), use `$derived` for computed values, and reserve effects for external synchronization. Request construction stays framework-independent; lifecycle cleanup handles pending requests, object URLs and timers.
 
-Dependencies are pinned in `bun.lock`. CI uses `bun install --frozen-lockfile`, Oxlint, TypeScript strict checks, Bun unit/API tests, Vitest Happy DOM browser interaction tests and Svelte component type checks, and Vite builds.
+Dependencies are pinned in `bun.lock`. CI uses `bun install --frozen-lockfile`, Oxlint, TypeScript strict checks, Bun unit/API tests, Vitest Happy DOM component interaction tests and Svelte component type checks, and Vite builds.
 
 ## Deployment
 
@@ -76,10 +76,6 @@ The service is intended for testing. Do not send real credentials or sensitive d
 Dependabot opens Bun and GitHub Actions dependency-update PRs on its configured weekly schedule. Every Dependabot PR is squash-merged after the `CI` pull-request workflow succeeds, regardless of update type or version (including major, minor, patch, and prerelease). No manual auto-merge opt-in is needed.
 
 The [Dependabot auto-merge workflow](.github/workflows/dependabot-auto-merge.yml) confirms the PR is authored by `dependabot[bot]` and that its current head SHA exactly matches the successful CI run before merging. Failed or cancelled CI cannot trigger a merge. Merge conflicts and enforced GitHub repository rules may still block merging.
-
-## Contributing
-
-Issues and pull requests are welcome. Please run the checks in [Development](#development) before submitting changes.
 
 ## License
 

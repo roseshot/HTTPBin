@@ -1,7 +1,6 @@
 <script lang="ts">
   import { ChevronDown, ChevronRight, Search } from "@lucide/svelte";
   import { endpoints, groups, type Endpoint } from "../../../shared/endpoints";
-  import MethodBadge from "../../components/MethodBadge.svelte";
   import { getI18n } from "../../i18n/context.svelte";
   import { endpointLabels } from "./labels";
 
@@ -44,7 +43,7 @@
             <span>{groupTitle(group)}</span><span class="counter">{items.length}</span>{#if collapsed}<ChevronRight size={13}/>{:else}<ChevronDown size={13}/>{/if}
           </button>
           {#if !collapsed}{#each items as endpoint (endpoint.method + endpoint.path)}
-            <button class={"nav-item"+(selected === endpoint ? " active" : "")} aria-current={selected === endpoint ? "true" : undefined} onclick={() => onSelect(endpoint)} title={endpointTitle(endpoint)}><MethodBadge method={endpoint.method}/><span class="nav-path">{endpoint.path}</span></button>
+            <button class={"nav-item"+(selected === endpoint ? " active" : "")} aria-current={selected === endpoint ? "true" : undefined} onclick={() => onSelect(endpoint)} title={endpointTitle(endpoint)}><span class={"method method-" + endpoint.method}>{endpoint.method}</span><span class="nav-path">{endpoint.path}</span></button>
           {/each}{/if}
         </div>
       {:else}<p class="result-hint">{t("noMatch")}</p>{/each}

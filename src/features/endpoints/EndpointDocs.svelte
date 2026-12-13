@@ -1,7 +1,6 @@
 <script lang="ts">
   import { ChevronRight, Info, ShieldCheck, Zap } from "@lucide/svelte";
   import type { Endpoint } from "../../../shared/endpoints";
-  import MethodBadge from "../../components/MethodBadge.svelte";
   import { getI18n } from "../../i18n/context.svelte";
   import { endpointLabels } from "./labels";
 
@@ -14,7 +13,7 @@
       <div class="breadcrumb"><span>HTTPBin</span><ChevronRight size={13}/><span>{groupTitle(selected.group)}</span><ChevronRight size={13}/><strong>{selected.path}</strong></div>
       <div class="eyebrow"><Zap size={13}/> {t("reference")}</div>
       <h1>{endpointTitle(selected)}</h1><p class="docs-intro">{endpointDescription(selected)}</p>
-      <div class="endpoint-heading"><MethodBadge method={selected.method}/><code class="path-code">{selected.path}</code></div>
+      <div class="endpoint-heading"><span class={"method method-" + selected.method}>{selected.method}</span><code class="path-code">{selected.path}</code></div>
       <div class="section">
         <h2 class="section-title">{t("parameters")}</h2><p class="section-subtitle">{t("parametersHelp")}</p>
         {#if selected.parameters?.length}
