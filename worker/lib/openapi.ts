@@ -98,6 +98,25 @@ export function openApi(origin: string) {
     headers: { "Content-Digest": { schema: { type: "string" } }, "Repr-Digest": { schema: { type: "string" } } },
   };
 
+  const retry = paths["/retry-after/{seconds}"];
+  if (retry) {
+    for (const method of ["get", "head"]) {
+      const entry = retry[method] as Record<string, unknown> | undefined;
+      if (!entry) continue;
+      const response = (description: string) => ({
+        description,
+        headers: { "Retry-After": { schema: { type: "string" }, description: "Delay-seconds or HTTP-date" } },
+        ...(method === "head" ? {} : { content: { "application/problem+json": { schema: { type: "object" } } } }),
+      });
+      entry.responses = {
+        "429": response("Simulated rate limit"),
+        "503": response("Simulated service unavailability"),
+        "400": { description: "Invalid retry parameters" },
+        "405": { description: "Method not allowed" },
+      };
+    }
+  }
+
   return {
     openapi: "3.2.1",
     info: {
