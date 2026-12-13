@@ -33,10 +33,18 @@ The service exposes focused test fixtures for recently standardized behavior:
 | RFC 6266 / 8187 | `/download` | `Content-Disposition` attachment with UTF-8 `filename*`. |
 | RFC 9745 / 8594 | `/deprecation` | Structured `Deprecation` date, `Sunset` HTTP date, and successor link. |
 | RFC 8288 | `/links/header` | Typed `Link` response fields with next/prev pagination relations. |
+| RFC 10036 | `GET /stream/incremental/{n}` | Response-side Incremental Boolean and bounded timed NDJSON; intermediaries may ignore the signal. No bidirectional forwarding guarantee. |
+| RFC 9875 | `GET /cache/groups/{group}`, `POST /cache/groups/{group}/invalidate` | Structured string lists of up to 32 group identifiers (additional repeatable group query parameters). Invalidation signals are not local cache purges. |
+| RFC 9727 / 9264 | `GET /.well-known/api-catalog` | Linkset JSON with profile and absolute links to OpenAPI and human documentation. |
+| RFC 9652 | `GET /links/template` | Structured URI-template link to pagination. |
+| RFC 9211 | `GET /cache/status` | Synthetic hit, miss and stale revalidation scenarios; no real cache telemetry. |
+| RFC 9209 | `GET /proxy/status` | Synthetic success, DNS failure, connection refusal and timeout; no outbound fetch. |
 
-The OpenAPI description is upgraded to **OpenAPI 3.2.1**, which can express `QUERY`. The Swagger 2.0 compatibility output omits `QUERY` because Swagger 2.0 does not define this method. Support for the QUERY method at the browser and edge may vary; direct HTTP client tests are recommended.
+The OpenAPI description uses **OpenAPI 3.2.1**, which can express `QUERY`. The Swagger 2.0 compatibility output omits `QUERY` because Swagger 2.0 does not define this method. Support for the QUERY method at the browser and edge may vary; direct HTTP client tests are recommended.
 
 ## Resource behavior
+
+- Incremental streams use 1-100 records, 0-1000 ms spacing and at most ten seconds of configured delay. HEAD does not start streaming.
 
 - `/get`, `/post`, `/put`, `/patch`, `/delete`, and `/anything` inspect requests without persisting them. Payloads and headers may contain secrets; avoid sending real credentials.
 - `HEAD` produces the corresponding GET representation metadata without a response body. `OPTIONS` returns a resource-specific `Allow` header for known API paths.
