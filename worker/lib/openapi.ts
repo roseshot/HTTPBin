@@ -117,6 +117,40 @@ export function openApi(origin: string) {
     }
   }
 
+  // Describe fixture-specific media, status codes and response fields.
+  const fixtures = [
+    { path: "/stream/incremental/{n}", code: "200", field: "Incremental", media: "application/x-ndjson", description: "Incremental NDJSON stream" },
+    { path: "/cache/groups/{group}", code: "200", field: "Cache-Groups", media: "application/json", description: "Grouped cacheable response" },
+    { path: "/cache/groups/{group}/invalidate", code: "204", field: "Cache-Group-Invalidation", media: "", description: "Invalidation signal" },
+    { path: "/.well-known/api-catalog", code: "200", field: "", media: "application/linkset+json", description: "API catalog Linkset" },
+    { path: "/links/template", code: "200", field: "Link-Template", media: "application/json", description: "Templated link" },
+    { path: "/cache/status", code: "200", field: "Cache-Status", media: "application/json", description: "Simulated cache outcome" },
+    { path: "/proxy/status", code: "200", field: "Proxy-Status", media: "application/json", description: "Simulated proxy success" },
+    { path: "/proxy/status", code: "502", field: "Proxy-Status", media: "application/problem+json", description: "Simulated gateway failure" },
+    { path: "/proxy/status", code: "504", field: "Proxy-Status", media: "application/problem+json", description: "Simulated gateway timeout" },
+  ];
+  for (const fixture of fixtures) {
+    const methods = paths[fixture.path];
+    if (!methods) continue;
+    for (const method of ["get", "head", "post"]) {
+      const entry = methods[method] as Record<string, unknown> | undefined;
+      if (!entry) continue;
+      if (fixture.code === "200" || fixture.code === "204") {
+        entry.responses = {
+          "400": { description: "Invalid fixture parameters" },
+          "405": { description: "Method not allowed", headers: { Allow: { schema: { type: "string" } } } },
+        };
+      }
+      const responses = entry.responses as Record<string, unknown>;
+      responses[fixture.code] = {
+        description: fixture.description,
+        ...(fixture.field ? { headers: { [fixture.field]: { schema: { type: "string" } } } } : {}),
+        ...(method !== "head" && fixture.media ? { content: { [fixture.media]: { schema: { type: fixture.media === "application/x-ndjson" ? "string" : "object" } } } } : {}),
+      };
+      if (method === "post" && fixture.code === "204") delete entry.requestBody;
+    }
+  }
+
   return {
     openapi: "3.2.1",
     info: {
@@ -150,7 +184,7 @@ export function swagger(origin: string) {
         description?: string;
         operationId?: string;
         parameters?: { name: string; in: string; description?: string; required?: boolean }[];
-        responses: Record<string, { description: string }>;
+        responses: Record<string, { description: string; content?: Record<string, unknown>; headers?: Record<string, unknown> }>;
       };
       paths[path][method] = {
         tags: entry.tags,
@@ -161,9 +195,9 @@ export function swagger(origin: string) {
           name: param.name, in: param.in, description: param.description, required: param.required,
           type: "string",
         })) } : {}),
-        produces: ["application/json", "text/plain", "application/octet-stream"],
-        responses: Object.fromEntries(Object.entries(entry.responses as Record<string, { description: string }>).map(
-          ([status, response]) => [status, { description: response.description }]
+        produces: [...new Set(Object.values(entry.responses).flatMap((response) => Object.keys(response.content ?? {})))],
+        responses: Object.fromEntries(Object.entries(entry.responses).map(
+          ([status, response]) => [status, { description: response.description, ...(response.headers ? { headers: Object.fromEntries(Object.keys(response.headers).map((name) => [name, { type: "string" }])) } : {}) }]
         )),
       };
     }
