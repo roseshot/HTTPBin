@@ -84,7 +84,7 @@ jobs:
         if: steps.changes.outputs.run == 'true'
       - run: bun run lint
         if: steps.changes.outputs.run == 'true'
-      - run: bun test
+      - run: bun run test
         if: steps.changes.outputs.run == 'true'
       - run: bun run build
         if: steps.changes.outputs.run == 'true'

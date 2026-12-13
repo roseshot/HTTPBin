@@ -36,19 +36,19 @@ curl -i -X POST 'http://localhost:5173/post' -H 'Content-Type: application/json'
 ```sh
 bun run lint
 bun run typecheck
-bun test
+bun run test
 bun run build
 ```
 
 ## Project layout
 
-- `src/` contains the React interface; Playground request editing, execution, copying, and response rendering live in `src/features/playground/`.
+- `src/` contains the Svelte 5 interface; Playground request editing, execution, copying, and response rendering live in `src/features/playground/`.
 - `src/styles/` separates theme, layout, Playground, standards, responsive, and localization styles.
 - `worker/index.ts` registers Hono routes from `worker/routes/`; reusable HTTP logic lives in `worker/lib/`, and deterministic image data lives in `worker/fixtures/`.
 - `shared/` contains endpoint metadata and RFC coverage shared by the API and interface.
 - Tests live beside the corresponding modules or in `worker/` for API-level integration coverage.
 
-Dependencies are pinned in `bun.lock`. CI uses `bun install --frozen-lockfile`, Oxlint, TypeScript 7.1 strict checks, Bun tests (including Happy DOM component interactions), and Vite builds.
+Dependencies are pinned in `bun.lock`. CI uses `bun install --frozen-lockfile`, Oxlint, TypeScript strict checks, Bun unit/API tests, Vitest Happy DOM browser interaction tests and Svelte component type checks, and Vite builds.
 
 ## Deployment
 

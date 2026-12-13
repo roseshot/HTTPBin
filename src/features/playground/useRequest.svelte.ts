@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from "react";
 import type { Method } from "../../../shared/endpoints";
-import { useI18n } from "../../i18n";
+import { useI18n } from "../../i18n/context.svelte";
 import type { AuthType, BodyMode, Pair, Result, Timeline } from "./types";
 import { isUnexpectedHtmlResponse } from "./response-content";
 import { captureRequest, type CapturedRequest } from "./request-exchange";
@@ -21,21 +20,21 @@ interface RequestConfig {
   onResponseStart: () => void;
 }
 
-export function useRequest({ path, method, params, headers, authType, username, password, token, bodyMode, body, formRows, followRedirect, onResponseStart }: RequestConfig) {
+export function useRequest(config: () => RequestConfig) {
   const { t, formatNumber } = useI18n();
-  const [result, setResult] = useState<Result | null>(null);
-  const [sentRequest, setSentRequest] = useState<CapturedRequest | null>(null);
-  const [errorMessage, setErrorMessage] = useState("");
-  const [loading, setLoading] = useState(false);
-  const controllerRef = useRef<AbortController | null>(null);
-  const abortOnUnmount = useRef<AbortController | null>(null);
+  let result = $state.raw<Result | null>(null);
+  const setResult = (next: Result | null) => { if (result?.imageUrl && result.imageUrl !== next?.imageUrl) URL.revokeObjectURL(result.imageUrl); result = next; };
+  let sentRequest = $state.raw<CapturedRequest | null>(null);
+  const setSentRequest = (next: CapturedRequest | null) => { sentRequest = next; };
+  let errorMessage = $state("");
+  const setErrorMessage = (next: string) => { errorMessage = next; };
+  let loading = $state(false);
+  const setLoading = (next: boolean) => { loading = next; };
+  let controllerRef: AbortController | null = null;
+  $effect(() => () => { controllerRef?.abort(); controllerRef = null; setResult(null); });
 
-  useEffect(() => () => { abortOnUnmount.current?.abort(); }, []);
-  useEffect(() => () => {
-    if (result?.imageUrl) URL.revokeObjectURL(result.imageUrl);
-  }, [result?.imageUrl]);
-
-  const makeRequest = useCallback(() => {
+  const makeRequest = () => {
+    const { path, method, params, headers, authType, username, password, token, bodyMode, body, formRows } = config();
     if (!path.startsWith("/") || path.startsWith("//")) throw new Error(t("errorPath"));
     const url = new URL(path, window.location.origin);
     if (url.origin !== window.location.origin) throw new Error(t("errorCrossOrigin"));
@@ -62,17 +61,17 @@ export function useRequest({ path, method, params, headers, authType, username, 
       }
     }
     return { url, requestHeaders, ...(payload === undefined ? {} : { payload }) };
-  }, [path, params, headers, authType, username, password, token, method, bodyMode, body, formRows, t]);
+  };
 
-  const sendRequest = useCallback(async () => {
+  const sendRequest = async () => {
+    const { method, followRedirect, onResponseStart } = config();
     setErrorMessage("");
     let input: ReturnType<typeof makeRequest>;
     try { input = makeRequest(); }
     catch (error) { setErrorMessage(error instanceof Error ? error.message : t("errorRequest")); return; }
-    controllerRef.current?.abort();
+    controllerRef?.abort();
     const controller = new AbortController();
-    controllerRef.current = controller;
-    abortOnUnmount.current = controller;
+    controllerRef = controller;
     setLoading(true);
     setResult(null);
     setSentRequest(captureRequest(input.url, method, input.requestHeaders, input.payload));
@@ -96,6 +95,7 @@ export function useRequest({ path, method, params, headers, authType, username, 
       if (reader) {
         while (true) {
           const { value, done } = await reader.read();
+          if (controller.signal.aborted || controllerRef !== controller) return;
           if (done) break;
           size += value.byteLength;
           count++;
@@ -117,6 +117,7 @@ export function useRequest({ path, method, params, headers, authType, username, 
         for (const chunk of chunks) { merged.set(chunk, index); index += chunk.byteLength; }
         imageUrl = URL.createObjectURL(new Blob([merged.buffer as ArrayBuffer], { type }));
       }
+      if (controller.signal.aborted || controllerRef !== controller) { if (imageUrl) URL.revokeObjectURL(imageUrl); return; }
       const warning = response.type === "opaqueredirect" ? t("opaqueWarning") :
         response.redirected ? t("redirectWarning") : undefined;
       setResult({ status: response.status, statusText: response.statusText, elapsed: Math.round(performance.now() - start),
@@ -126,17 +127,19 @@ export function useRequest({ path, method, params, headers, authType, username, 
     } catch (error) {
       if (!controller.signal.aborted) setErrorMessage(error instanceof Error ? error.message : t("errorFailed"));
     } finally {
-      if (controllerRef.current === controller) { setLoading(false); controllerRef.current = null; }
+      if (controllerRef === controller) { setLoading(false); controllerRef = null; }
     }
-  }, [makeRequest, method, followRedirect, formatNumber, t, onResponseStart]);
+  };
 
-  const cancelRequest = () => controllerRef.current?.abort();
+  const cancelRequest = () => controllerRef?.abort();
   const resetRequest = () => {
-    controllerRef.current?.abort();
+    controllerRef?.abort();
+    controllerRef = null;
+    setLoading(false);
     setResult(null);
     setSentRequest(null);
     setErrorMessage("");
   };
 
-  return { result, sentRequest, errorMessage, loading, setErrorMessage, makeRequest, sendRequest, cancelRequest, resetRequest };
+  return { get result() { return result; }, get sentRequest() { return sentRequest; }, get errorMessage() { return errorMessage; }, get loading() { return loading; }, setErrorMessage, makeRequest, sendRequest, cancelRequest, resetRequest };
 }
