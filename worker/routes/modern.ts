@@ -88,6 +88,18 @@ export function registerModernRoutes(app: Hono): void {
     link: '</get>; rel="successor-version"',
   }));
   
+  // RFC 9110 section 10.2.3 and RFC 6585 section 4: retry hints without sleeping.
+  app.get("/retry-after/:seconds", (c) => {
+    const delay = intParam(c.req.param("seconds"), 86400);
+    const status = c.req.query("status") ?? "503";
+    const format = c.req.query("format") ?? "seconds";
+    if (delay === null) return problem("Retry delay must be an integer between 0 and 86400 seconds.", 400);
+    if (status !== "429" && status !== "503") return problem("Retry status must be 429 or 503.", 400);
+    if (format !== "seconds" && format !== "date") return problem("Retry format must be seconds or date.", 400);
+    const value = format === "date" ? new Date(Date.now() + delay * 1000).toUTCString() : String(delay);
+    return problem("Simulated retryable response.", Number(status), { "retry-after": value });
+  });
+
   // RFC 8288: typed Web Links in the response header.
   app.get("/links/header", (c) => {
     const page = intParam(c.req.query("page") || "1", 100, 1);
