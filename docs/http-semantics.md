@@ -40,6 +40,7 @@ The OpenAPI description is upgraded to **OpenAPI 3.2.1**, which can express `QUE
 
 - `/get`, `/post`, `/put`, `/patch`, `/delete`, and `/anything` inspect requests without persisting them. Payloads and headers may contain secrets; avoid sending real credentials.
 - `HEAD` produces the corresponding GET representation metadata without a response body. `OPTIONS` returns a resource-specific `Allow` header for known API paths.
+- `/retry-after/{seconds}` returns a simulated 503 (default) or 429 response with `Retry-After` as delay-seconds (default) or an HTTP-date (`?status=429&format=date`), per RFC 9110 Section 10.2.3 and RFC 6585 Section 4. The delay is bounded to 0–86400 seconds; the Worker responds immediately and does not enforce rate limits. Errors and fixtures use Problem Details and `Cache-Control: no-store`.
 - `/status/{codes}` selects a status without fabricating a Location header. 1xx statuses cannot be represented through the Workers Response API; requests for them return 501. Responses with 204, 205, or 304 do not contain content.
 - `/response-headers` sets safe response fields. It refuses user-supplied framing and content-coding headers, because Fetch and the edge control those details.
 - Redirect fixtures return 3xx Location fields but never fetch external destinations.
