@@ -71,7 +71,7 @@ describe("Svelte playground",()=>{
     const clipboard=mockClipboard();
     renderApp("/docs?lang=en&endpoint=/get");
     expect(button(/Copy Req \+ Res/i).disabled).toBe(true);
-    click(button(/^\s*Send\s*$/i));
+    click(button(/^\s*Send Request\s*$/i));
     await vi.waitFor(()=>expect(document.querySelector(".json-table")?.textContent).toContain("ok"));
     await vi.waitFor(()=>expect(button(/Copy Req \+ Res/i).disabled).toBe(false));
     expect(fetchMock).toHaveBeenCalledTimes(1);
@@ -93,11 +93,11 @@ describe("Svelte playground",()=>{
       signal=init.signal; signal?.addEventListener("abort",()=>reject(new DOMException("Aborted","AbortError")),{once:true});
     })));
     renderApp();
-    click(button(/^\s*Send\s*$/i));
+    click(button(/^\s*Send Request\s*$/i));
     await vi.waitFor(()=>expect(signal).toBeDefined());
     click(button(/Cancel/i));
     expect(signal?.aborted).toBe(true);
-    await vi.waitFor(()=>expect(button(/^\s*Send\s*$/i).disabled).toBe(false));
+    await vi.waitFor(()=>expect(button(/^\s*Send Request\s*$/i).disabled).toBe(false));
   });
   test("loads standards and the selected locale",async()=>{
     renderApp("/standards?lang=ar");
