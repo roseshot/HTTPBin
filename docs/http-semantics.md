@@ -81,6 +81,11 @@ The service exposes focused test fixtures for recently standardized behavior:
 
 | RFC 9052 / 9864 | `POST /cose/sign`, `POST /cose/verify` | Tagged COSE Sign1 with Ed25519 (-19), fixed protected algorithm, empty unprotected map, embedded payload, empty external AAD. Public test key; no real identity verification. Binary or Base64 output. |
 
+| RFC 7239 | `POST /headers/forwarded` | Bounded ASCII Forwarded parsing, quoted pairs and extension parameters; not trusted routing information. |
+| RFC 8288 | `POST /headers/link` | ASCII Link field inspection, raw URI references and ordered parameters. No dereferencing or full URI validation. |
+| RFC 9110 / 4647 | `GET /negotiate/language` | Basic language matching, most specific range supplies quality, q=0 excludes; ties use specificity, field order and fixed server order. Returns 406 if no fixture matches. |
+| RFC 6585 / 9110 | `GET /conditional/resource`, `PUT /conditional/resource` | Fixed strong ETag and required If-Match for a stateless JSON title update proposal. 428 if absent, 412 on failed precondition; no durable write. |
+
 The OpenAPI description uses **OpenAPI 3.2.1**, which can express `QUERY`. The Swagger 2.0 compatibility output omits `QUERY` because Swagger 2.0 does not define this method. Support for the QUERY method at the browser and edge may vary; direct HTTP client tests are recommended.
 
 ## Resource behavior

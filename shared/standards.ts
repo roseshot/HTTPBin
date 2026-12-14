@@ -9,6 +9,9 @@ export interface StandardCoverage {
 }
 
 export const standards: StandardCoverage[] = [
+  {"rfc":7239,"title":"Forwarded HTTP Extension","level":"subset","implemented":"ASCII Forwarded field parsing including quoted strings, extension parameters and duplicate-name rejection.","missing":"No node/host semantic validation, trusted proxy chain or actual forwarding."},
+  {"rfc":4647,"title":"Matching of Language Tags","level":"subset","implemented":"Basic language range filtering with fixed offered languages, specificity and HTTP weights.","missing":"No extended filtering, lookup or complete language registry validation."},
+  {"rfc":6585,"title":"Additional HTTP Status Codes","level":"subset","implemented":"428 conditional-write requirement and existing 429 Retry-After fixtures.","missing":"No real rate-limiting service or durable conditional updates."},
   {"rfc":9052,"title":"CBOR Object Signing and Encryption: Structures and Process","level":"subset","implemented":"Tagged COSE_Sign1, protected algorithm, embedded payload and signature structure.","missing":"Fixed profile only; no detached payload, external AAD, other COSE structures or identity verification."},
   {"rfc":9864,"title":"Fully-Specified Algorithms for JOSE and COSE","level":"subset","implemented":"COSE Ed25519 algorithm identifier -19 with actual signing and verification.","missing":"Other fully specified algorithms and JOSE profiles not implemented."},
   {"rfc":7516,"title":"JSON Web Encryption","level":"subset","implemented":"Compact dir/A256GCM with random 96-bit IV and authenticated protected header.","missing":"Public test key, no real confidentiality, key management, other algorithms or general JOSE headers."},
@@ -39,7 +42,7 @@ export const standards: StandardCoverage[] = [
     rfc: 9110,
     title: "HTTP Semantics",
     level: "subset",
-    implemented: "Methods and status codes, HEAD and OPTIONS, redirects, conditional requests, single and multipart byte ranges, and selected content negotiation.",
+    implemented: "Methods and status codes, HEAD and OPTIONS, redirects, conditional requests, single and multipart byte ranges, language negotiation, and conditional write fixtures.",
     missing: "Informational 1xx responses and general-purpose representation negotiation are not implemented; multipart ranges have strict resource caps.",
   },
   {
@@ -122,9 +125,9 @@ export const standards: StandardCoverage[] = [
   {
     rfc: 8288,
     title: "Web Linking",
-    level: "demonstration",
-    implemented: "Typed Link relation fixtures for pagination and deprecation.",
-    missing: "No generic Web Link relation parser or linked-resource graph.",
+    level: "subset",
+    implemented: "Typed Link fixtures and bounded ASCII Link field parser with raw references, repeated parameters and relation extraction.",
+    missing: "No full parameter semantics, URI resolution or linked-resource graph.",
   },
   {
     rfc: 8594,

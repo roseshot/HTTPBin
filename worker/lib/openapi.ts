@@ -274,6 +274,8 @@ export function openApi(origin: string) {
     sequence.responses={"200":{description:"Records and error indices",content:{"application/json":{schema:{type:"object"}}}},"400":{description:"Invalid sequence prefix"},"413":{description:"Content or record limit exceeded"},"415":{description:"Unsupported media type"}};
   }
   const codecs=[
+    {path:"/headers/forwarded",request:["text/plain"],response:["application/json"]},
+    {path:"/headers/link",request:["text/plain"],response:["application/json"]},
     {path:"/cose/sign",request:["application/octet-stream","text/plain"],response:["application/cose; cose-type=cose-sign1","text/plain"]},
     {path:"/cose/verify",request:["application/cose","text/plain"],response:["application/json"]},
     {path:"/jwe/encrypt",request:["application/octet-stream","text/plain"],response:["application/jose"]},
@@ -299,6 +301,23 @@ export function openApi(origin: string) {
   for(const method of ["get","head"]) {
     const entry=paths["/stream/cbor-seq/{n}"]?.[method] as Record<string,unknown> | undefined;
     if(entry) entry.responses={"200":{description:"CBOR Sequence",...(method==="head"?{}:{content:{"application/cbor-seq":binary}})},"400":{description:"Invalid count or delay"}};
+  }
+  for (const method of ["get","head"]) {
+    const language=paths["/negotiate/language"]?.[method] as Record<string,unknown> | undefined;
+    if(language) language.responses={
+      "200":{description:"Negotiated language",headers:{"Content-Language":{schema:{type:"string"}},"Vary":{schema:{type:"string"}}},...(method==="head"?{}:{content:{"application/json":{schema:{type:"object"}}}})},
+      "400":{description:"Malformed language field"},"406":{description:"No acceptable language"}
+    };
+    const conditional=paths["/conditional/resource"]?.[method] as Record<string,unknown> | undefined;
+    if(conditional) conditional.responses={
+      "200":{description:"Fixed resource",headers:{ETag:{schema:{type:"string"}}},...(method==="head"?{}:{content:{"application/json":{schema:{type:"object"}}}})},
+      "304":{description:"Not modified"},"412":{description:"Precondition failed"}
+    };
+  }
+  const put=paths["/conditional/resource"]?.put as Record<string,unknown> | undefined;
+  if(put) {
+    put.requestBody={required:true,content:{"application/json":{schema:{type:"object",required:["title"],properties:{title:{type:"string",minLength:1,maxLength:256}}}}}};
+    put.responses={"200":{description:"Stateless write proposal",content:{"application/json":{schema:{type:"object"}}}},"400":{description:"Invalid input"},"412":{description:"Precondition failed"},"413":{description:"Content too large"},"415":{description:"Unsupported media type"},"428":{description:"If-Match required"}};
   }
   return {
     openapi: "3.2.1",

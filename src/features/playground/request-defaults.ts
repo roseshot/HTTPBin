@@ -42,6 +42,12 @@ export function endpointRequestDefaults(endpoint: Endpoint): EndpointRequestDefa
     bodyMode = "text";
     body = DIGEST_BODY;
     headers.push({ key: "Content-Digest", value: DIGEST_HEADER });
+  } else if (endpoint.path === "/headers/forwarded") {
+    bodyMode="text"; body='for="[2001:db8::1]";proto=https, for=_hidden';
+  } else if (endpoint.path === "/headers/link") {
+    bodyMode="text"; body='</get>; rel="next"; title="Example"';
+  } else if (endpoint.path === "/conditional/resource" && endpoint.method === "PUT") {
+    body=JSON.stringify({title:"Updated"},null,2);
   } else if (endpoint.path === "/cose/sign") {
     bodyMode="text"; body="hello";
   } else if (endpoint.path === "/cose/verify") {
