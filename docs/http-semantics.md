@@ -51,6 +51,12 @@ The service exposes focused test fixtures for recently standardized behavior:
 | RFC 9842 | `GET /compression/dictionary`, `GET /compression/dcz` | HTTPS dictionary advertisement and real precompressed raw-dictionary Zstandard frame, SHA-256 matching, explicit coding negotiation and identity fallback. No dcb or dynamic encoder. |
 | RFC 9729 | `POST /auth/concealed` | Offline Ed25519 signature verification over synthetic 48-byte exporter output. No TLS connection binding or authentication. |
 
+| RFC 6902 / 6901 | `PATCH /patch/json` | Six ordered JSON Patch operations and JSON Pointer escaping; fresh sample document, 128 operations, 1 MiB output, 64 levels. Whole-document removal is excluded. |
+| RFC 9651 | `POST /structured-fields/parse` | Parse-only typed JSON inspection of Item, List and Dictionary, including date and display string. 8192 ASCII bytes; no generic serializer or full conformance claim. |
+| RFC 8246 | `GET /cache/immutable/{version}` | Stable versioned response and bounded immutable lifetime. |
+| RFC 5861 | `GET /cache/stale` | Stale-while-revalidate and stale-if-error directives; no intermediary cache is implemented. |
+| RFC 8942 | `GET /client-hints` | HTTPS Accept-CH and Vary for low-entropy Sec-CH-UA-Mobile; no storage or high-entropy collection. |
+
 The OpenAPI description uses **OpenAPI 3.2.1**, which can express `QUERY`. The Swagger 2.0 compatibility output omits `QUERY` because Swagger 2.0 does not define this method. Support for the QUERY method at the browser and edge may vary; direct HTTP client tests are recommended.
 
 ## Resource behavior

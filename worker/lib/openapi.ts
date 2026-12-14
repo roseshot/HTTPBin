@@ -211,6 +211,34 @@ export function openApi(origin: string) {
     }
   }
 
+  const extraFixtures = [
+    {path:"/patch/json", methods:["patch"], fields:["Accept-Patch"], request:"application/json-patch+json", errors:["409","413","415","422"]},
+    {path:"/structured-fields/parse", methods:["post"], fields:[], request:"text/plain", errors:["413","415"]},
+    {path:"/cache/immutable/{version}", methods:["get","head"], fields:["Cache-Control"], request:"", errors:[]},
+    {path:"/cache/stale", methods:["get","head"], fields:["Cache-Control"], request:"", errors:[]},
+    {path:"/client-hints", methods:["get","head"], fields:["Accept-CH","Vary","Cache-Control"], request:"", errors:[]},
+  ];
+  for (const fixture of extraFixtures) {
+    const methods = paths[fixture.path];
+    if (!methods) continue;
+    for (const method of fixture.methods) {
+      const entry = methods[method] as Record<string, unknown>;
+      entry.responses = {
+        "200": {description:"Fixture response",headers:Object.fromEntries(fixture.fields.map(name=>[name,{schema:{type:"string"}}])),...(method === "head" ? {} : {content:{"application/json":{schema:{}}}})},
+        "400": {description:"Invalid input"},
+        "405": {description:"Method not allowed"},
+        ...Object.fromEntries(fixture.errors.map(code=>[code,{description:"Fixture validation failure"}])),
+      };
+      if (fixture.request) entry.requestBody = {required:true,content:{[fixture.request]:{schema:fixture.request==="text/plain"?{type:"string"}:{type:"array",items:{type:"object"}}}}};
+      if (method === "patch") entry.parameters = [];
+    }
+    if (fixture.path === "/patch/json") {
+      const options = methods.options as Record<string,unknown>;
+      options.parameters = [];
+      options.responses = {"204":{description:"Supported methods and patch media type",headers:{Allow:{schema:{type:"string"}},"Accept-Patch":{schema:{type:"string"}}}}};
+    }
+  }
+
   return {
     openapi: "3.2.1",
     info: {

@@ -9,6 +9,11 @@ export interface StandardCoverage {
 }
 
 export const standards: StandardCoverage[] = [
+  {"rfc":6902,"title":"JSON Patch","level":"subset","implemented":"All six operation types on a stateless fixture, bounded size and depth.","missing":"No persistent writes, arbitrary target input or whole-document removal."},
+  {"rfc":6901,"title":"JSON Pointer","level":"subset","implemented":"Escaped member names, root pointers and array index resolution for JSON Patch.","missing":"No URI-fragment representation."},
+  {"rfc":8246,"title":"HTTP Immutable Responses","level":"demonstration","implemented":"Stable versioned fixture and immutable directive.","missing":"No actual cache behavior guarantee."},
+  {"rfc":5861,"title":"HTTP Cache-Control Extensions for Stale Content","level":"demonstration","implemented":"stale-while-revalidate and stale-if-error response policy.","missing":"No real intermediary cache or stale response management."},
+  {"rfc":8942,"title":"HTTP Client Hints","level":"subset","implemented":"HTTPS Accept-CH, Vary and a low-entropy mobile hint representation.","missing":"No browser opt-in lifecycle or high-entropy collection."},
   {"rfc":9421,"title":"HTTP Message Signatures","level":"subset","implemented":"Fixed HMAC-SHA256 request component profile and content digest, signing and verification.","missing":"Public test key; no authentication, replay protection, arbitrary components or other algorithms."},
   {"rfc":9292,"title":"Binary Representation of HTTP Messages","level":"subset","implemented":"Known-length request and response encoding fixtures and bounded decoder, including informational responses and padding.","missing":"No indeterminate-length decoding, arbitrary encoder inputs, non-ASCII fields or forwarding."},
   {"rfc":9842,"title":"Compression Dictionary Transport","level":"subset","implemented":"HTTPS dictionary advertisement and real precompressed dcz response with hash negotiation and identity fallback.","missing":"No dynamic compression, dcb, dictionary store or verified edge delivery."},
@@ -79,9 +84,9 @@ export const standards: StandardCoverage[] = [
   {
     rfc: 9651,
     title: "Structured Field Values",
-    level: "demonstration",
-    implemented: "Structured Dictionary example and digest-specific Byte Sequence Dictionary parser.",
-    missing: "A complete RFC 9651 Item/List/Dictionary parser and serializer is not implemented.",
+    level: "subset",
+    implemented: "Item/List/Dictionary parsing, eight bare types, inner lists and parameters; typed JSON inspection.",
+    missing: "No general serializer or full interoperability conformance suite.",
   },
   {
     rfc: 7240,

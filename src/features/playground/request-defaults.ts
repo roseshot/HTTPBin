@@ -48,6 +48,10 @@ export function endpointRequestDefaults(endpoint: Endpoint): EndpointRequestDefa
     bodyMode = "text"; body = "AANHRVQFaHR0cHMMZXhhbXBsZS50ZXN0BC9nZXQAAAA=";
   } else if (endpoint.path === "/auth/concealed") {
     body = JSON.stringify({"exporter":"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8gISIjJCUmJygpKissLS4v","publicKey":"A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg","proof":"W5OmQ1rzz_hrOcR98t0aBZ9Yo4zwXjNSOpizPpdWmTUTs6KY-pQ-f4OZtGLN5oqbRO4BQpLCEQVwD2adbA4vCQ","verification":"ICEiIyQlJicoKSorLC0uLw"},null,2);
+  } else if (endpoint.path === "/patch/json") {
+    body = JSON.stringify([{op:"replace",path:"/title",value:"Updated"},{op:"remove",path:"/obsolete"}],null,2);
+  } else if (endpoint.path === "/structured-fields/parse") {
+    bodyMode = "text"; body = 'count=42, active, updated=@1735689600, tags=("http" "test")';
   } else if (endpoint.path === "/patch/merge") {
     body = JSON.stringify({ title: "Updated", author: { active: null }, obsolete: null }, null, 2);
   } else if (endpoint.path === "/prefer") {

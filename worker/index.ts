@@ -3,6 +3,8 @@ import { endpoints } from "../shared/endpoints";
 import { error, escapeHtml } from "./lib/http";
 import { problem } from "./lib/protocol";
 import { mergePatchMediaType } from "./lib/merge-patch";
+import { jsonPatchMediaType } from "./lib/json-patch";
+import { registerStandardsExtraRoutes } from "./routes/standards-extra";
 import { registerAdvancedRoutes } from "./routes/advanced";
 import { registerExtensionRoutes } from "./routes/extensions";
 import { registerModernRoutes } from "./routes/modern";
@@ -45,9 +47,10 @@ function allowedMethods(path: string): string[] {
 app.options("/*", (c) => {
   const methods = allowedMethods(new URL(c.req.url).pathname);
   if (!methods.length) return error("Endpoint not found.", 404);
-  return new Response(null, { status: 204, headers: { "allow": methods.join(", "), "cache-control": "no-store", ...(new URL(c.req.url).pathname === "/patch/merge" ? { "accept-patch": mergePatchMediaType } : {}) } });
+  return new Response(null, { status: 204, headers: { "allow": methods.join(", "), "cache-control": "no-store", ...(new URL(c.req.url).pathname === "/patch/merge" ? { "accept-patch": mergePatchMediaType } : new URL(c.req.url).pathname === "/patch/json" ? { "accept-patch": jsonPatchMediaType } : {}) } });
 });
 
+registerStandardsExtraRoutes(app);
 registerAdvancedRoutes(app);
 registerExtensionRoutes(app);
 registerModernRoutes(app);
