@@ -45,12 +45,11 @@ bun run build
 - `src/App.tsx` composes the page shell and initializes typed localization context; `src/features/endpoints/` owns endpoint navigation and reference documentation.
 - `src/features/playground/` owns request draft state, request construction, streaming execution, and response rendering; pure TypeScript helpers are tested independently.
 - Shared controls use accessible native form elements and keyboard-operable tabs.
-- Shared controls use accessible native form elements and keyboard-operable tabs.
 - `worker/index.ts` registers Hono routes from `worker/routes/`; reusable HTTP logic lives in `worker/lib/`, and deterministic image data lives in `worker/fixtures/`.
 - `shared/` contains endpoint metadata and RFC coverage shared by the API and interface.
-- Tests live beside their modules; `tests/` contains Vitest interaction tests. Keep editable state with its closest owner (`$state`), use memos for computed values, and reserve effects for external synchronization. Request construction stays framework-independent; lifecycle cleanup handles pending requests, object URLs and timers.
+- Tests live beside their modules; `tests/` contains Vitest interaction tests. Keep editable state with its closest owner using Solid signals and stores, use memos for computed values, and reserve effects for external synchronization. Request construction stays framework-independent; lifecycle cleanup handles pending requests, object URLs and timers.
 
-Dependencies are pinned in `bun.lock`. CI uses `bun install --frozen-lockfile`, Oxlint, TypeScript strict checks, Bun unit/API tests, Vitest Happy DOM component interaction tests and SolidJS component interaction tests and TypeScript 7.1 RC type checks, and Vite builds.
+Dependencies are pinned in `bun.lock`. CI runs frozen installation, Oxlint, strict TypeScript checks, Bun unit/API tests, Vitest component tests, and Vite builds.
 
 ## Deployment
 
