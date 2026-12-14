@@ -11,6 +11,10 @@ export default defineConfig({
       "notFoundHandling": "single-page-application",
       "runWorkerFirst": [
         "/query",
+        "/signature/*",
+        "/bhttp/*",
+        "/compression/*",
+        "/auth/concealed",
         "/digest/*",
         "/prefer",
         "/download",

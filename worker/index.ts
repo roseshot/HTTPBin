@@ -3,6 +3,7 @@ import { endpoints } from "../shared/endpoints";
 import { error, escapeHtml } from "./lib/http";
 import { problem } from "./lib/protocol";
 import { mergePatchMediaType } from "./lib/merge-patch";
+import { registerAdvancedRoutes } from "./routes/advanced";
 import { registerExtensionRoutes } from "./routes/extensions";
 import { registerModernRoutes } from "./routes/modern";
 import { registerInspectionRoutes, registerResponseRoutes } from "./routes/inspection";
@@ -47,6 +48,7 @@ app.options("/*", (c) => {
   return new Response(null, { status: 204, headers: { "allow": methods.join(", "), "cache-control": "no-store", ...(new URL(c.req.url).pathname === "/patch/merge" ? { "accept-patch": mergePatchMediaType } : {}) } });
 });
 
+registerAdvancedRoutes(app);
 registerExtensionRoutes(app);
 registerModernRoutes(app);
 registerInspectionRoutes(app);

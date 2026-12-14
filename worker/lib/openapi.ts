@@ -188,6 +188,29 @@ export function openApi(origin: string) {
     }
   }
 
+  const advanced = [
+    { path: "/signature/sign", methods: ["post"], media: "application/json", fields: [], request: ["text/plain","application/octet-stream"], errors: ["413"] },
+    { path: "/signature/verify", methods: ["post"], media: "application/json", fields: [], request: ["text/plain","application/octet-stream"], errors: ["413","422"] },
+    { path: "/bhttp/encode", methods: ["get","head"], media: "message/bhttp", fields: [], request: [], errors: [] },
+    { path: "/bhttp/decode", methods: ["post"], media: "application/json", fields: [], request: ["message/bhttp","text/plain"], errors: ["413","415"] },
+    { path: "/compression/dictionary", methods: ["get","head"], media: "text/plain", fields: ["Use-As-Dictionary"], request: [], errors: [] },
+    { path: "/compression/dcz", methods: ["get","head"], media: "text/plain", fields: ["Content-Encoding","Vary","Content-Length"], request: [], errors: ["406"] },
+    { path: "/auth/concealed", methods: ["post"], media: "application/json", fields: [], request: ["application/json"], errors: ["413","415","422"] },
+  ];
+  for (const fixture of advanced) {
+    for (const method of fixture.methods) {
+      const operation = paths[fixture.path]?.[method] as Record<string, unknown> | undefined;
+      if (!operation) continue;
+      const schemaFor = (media: string) => media === "application/json" ? { schema: { type: "object" } } : media === "text/plain" ? { schema: { type: "string" } } : binary;
+      operation.responses = {
+        "200": { description: "Fixture response", headers: Object.fromEntries(fixture.fields.map(name => [name,{schema:{type:"string"}}])), ...(method === "head" ? {} : {content:{[fixture.media]:schemaFor(fixture.media)}}) },
+        "400": {description:"Invalid or unsupported input"},
+        ...Object.fromEntries(fixture.errors.map(code => [code,{description:"Fixture validation failure"}])),
+      };
+      if (fixture.request.length) operation.requestBody = { required: fixture.path !== "/signature/sign" && fixture.path !== "/signature/verify", content: Object.fromEntries(fixture.request.map(media=>[media,schemaFor(media)])) };
+    }
+  }
+
   return {
     openapi: "3.2.1",
     info: {

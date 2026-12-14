@@ -46,6 +46,11 @@ The service exposes focused test fixtures for recently standardized behavior:
 | RFC 9264 | `GET /links/linkset` | JSON and text Linkset formats, absolute anchor and bounded next/prev links. |
 | RFC 7396 / 5789 | `PATCH /patch/merge` | Applies a JSON Merge Patch to a fresh fixture document, no storage. Accept-Patch discovery on OPTIONS, 1 MiB input and 64-level nesting limit. |
 
+| RFC 9421 | `POST /signature/sign`, `POST /signature/verify` | Fixed HMAC-SHA256 profile covering method, path and actual content digest. Public test key; no identity or replay protection. |
+| RFC 9292 | `GET /bhttp/encode`, `POST /bhttp/decode` | Known-length request/response fixtures; bounded ASCII field decoder with informational sections, trailers and zero padding. Never forwards messages. |
+| RFC 9842 | `GET /compression/dictionary`, `GET /compression/dcz` | HTTPS dictionary advertisement and real precompressed raw-dictionary Zstandard frame, SHA-256 matching, explicit coding negotiation and identity fallback. No dcb or dynamic encoder. |
+| RFC 9729 | `POST /auth/concealed` | Offline Ed25519 signature verification over synthetic 48-byte exporter output. No TLS connection binding or authentication. |
+
 The OpenAPI description uses **OpenAPI 3.2.1**, which can express `QUERY`. The Swagger 2.0 compatibility output omits `QUERY` because Swagger 2.0 does not define this method. Support for the QUERY method at the browser and edge may vary; direct HTTP client tests are recommended.
 
 ## Resource behavior
@@ -68,6 +73,13 @@ The OpenAPI description uses **OpenAPI 3.2.1**, which can express `QUERY`. The S
 ### Merge patch fixture
 
 Each request starts with `{"title":"HTTPBin","author":{"name":"demo","active":true},"tags":["http","test"],"obsolete":true}`. Send `Content-Type: application/merge-patch+json` and a JSON patch, e.g. `{"title":"Updated","obsolete":null}`. Null members are removed, nested objects are merged, and arrays or scalars replace the target. The result is returned without persisting it.
+
+### Advanced fixture usage
+
+- Sign a body with `POST /signature/sign`; copy the returned headers and send the same body to `POST /signature/verify`. The public key string is not a secret.
+- Pipe the output of `GET /bhttp/encode?kind=response` into `POST /bhttp/decode` with `Content-Type: message/bhttp`, or use the playground's base64 sample. Decoder input is limited to 1 MiB.
+- Fetch `/compression/dictionary` via HTTPS, SHA-256 hash the bytes, and send the base64 digest surrounded by colons as `Available-Dictionary` with `Accept-Encoding: dcz, identity;q=0` to `/compression/dcz`. The stored Zstandard frame was generated and independently decompressed with the raw dictionary. Cloudflare edge delivery is not verified; browser-controlled headers require a direct HTTP client.
+- `/auth/concealed` accepts a JSON object with unpadded base64url `exporter` (48 bytes), `publicKey` (32), `proof` (64), and `verification` (16). The exporter is test input, not a trusted TLS secret. The result always reports authenticated=false and tlsBound=false when verification succeeds.
 
 ## Authentication boundary
 

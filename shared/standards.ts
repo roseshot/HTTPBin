@@ -9,6 +9,10 @@ export interface StandardCoverage {
 }
 
 export const standards: StandardCoverage[] = [
+  {"rfc":9421,"title":"HTTP Message Signatures","level":"subset","implemented":"Fixed HMAC-SHA256 request component profile and content digest, signing and verification.","missing":"Public test key; no authentication, replay protection, arbitrary components or other algorithms."},
+  {"rfc":9292,"title":"Binary Representation of HTTP Messages","level":"subset","implemented":"Known-length request and response encoding fixtures and bounded decoder, including informational responses and padding.","missing":"No indeterminate-length decoding, arbitrary encoder inputs, non-ASCII fields or forwarding."},
+  {"rfc":9842,"title":"Compression Dictionary Transport","level":"subset","implemented":"HTTPS dictionary advertisement and real precompressed dcz response with hash negotiation and identity fallback.","missing":"No dynamic compression, dcb, dictionary store or verified edge delivery."},
+  {"rfc":9729,"title":"Concealed HTTP Authentication","level":"demonstration","implemented":"Offline Ed25519 signature and verification-value checks over synthetic exporter bytes.","missing":"No real TLS exporter, Authorization scheme processing or connection authentication."},
   {
     rfc: 9110,
     title: "HTTP Semantics",
