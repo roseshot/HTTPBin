@@ -12,7 +12,7 @@ function unicode(value: string): string {
 // Bounded I-JSON reader. Detect duplicate names before JS can overwrite them.
 export function parseStrictJson(text: string): unknown {
   let pos=0;
-  const token=/"(?:[^"\\]|\\.)*"|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null|[{}\[\],:]/y;
+  const token=/"(?:[^"\\]|\\.)*"|-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null|[{}[\],:]/y;
   const whitespace=()=>{while(pos<text.length && " \t\r\n".includes(text[pos]!)) pos++;};
   function next(): string {
     whitespace(); token.lastIndex=pos;

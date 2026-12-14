@@ -6,7 +6,7 @@ import { parseStrictJson, canonicalJson, base64url, unbase64url, base32, unbase3
 
 const utf8=(bytes:Uint8Array)=>new TextDecoder("utf-8",{fatal:true,ignoreBOM:true}).decode(bytes);
 const header=base64url(encoder.encode('{"alg":"HS256","kid":"httpbin-jws-demo"}'));
-// Public fixture key, 32 octets; never use for authentication.
+// Public fixture key, 33 octets; never use for authentication.
 const key=()=>crypto.subtle.importKey("raw",encoder.encode("httpbin-public-jws-test-key-00000"),{name:"HMAC",hash:"SHA-256"},false,["sign","verify"]);
 export function registerDataCodecRoutes(app:Hono):void {
   for(const path of ["/cbor/encode","/json/canonicalize","/uri-template/expand"]) app.post(path,async c=>{

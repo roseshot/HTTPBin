@@ -50,6 +50,7 @@ describe("RFC 4648 and compact JWS",()=>{
     expect(signed.headers.get("content-type")).toBe("application/jose");
     const compact=await signed.text(),parts=compact.split(".");
     expect(parts[1]).toBe("aGVsbG8");
+    expect(compact).toBe("eyJhbGciOiJIUzI1NiIsImtpZCI6Imh0dHBiaW4tandzLWRlbW8ifQ.aGVsbG8.Wf0rO6MUaL_n9_1N9oTaHR-m5pz-7LxTIXn81SJJR9I");
     const verify=(body:string)=>app.request("/jws/verify",{method:"POST",headers:{"content-type":"application/jose"},body});
     expect(await (await verify(compact)).json()).toEqual({verified:true,algorithm:"HS256",authenticated:false,payloadBase64url:"aGVsbG8"});
     expect((await verify(parts[0]+".YQ."+parts[2])).status).toBe(422);
