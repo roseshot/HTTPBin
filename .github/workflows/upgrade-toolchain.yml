@@ -1,122 +1,87 @@
-name: Upgrade toolchain and regenerate Bun lockfile
-
-# One-time, reviewed migration. Retrying is safe while main is on the old toolchain.
+name: Verify repository cleanup and regenerate lockfile
 on:
   push:
     branches: [main]
     paths:
       - .github/workflows/upgrade-toolchain.yml
   workflow_dispatch:
-
 permissions:
   contents: write
-
 concurrency:
-  group: upgrade-toolchain-main
+  group: cleanup-main
   cancel-in-progress: false
-
 jobs:
-  upgrade:
+  cleanup:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '24'
       - uses: oven-sh/setup-bun@v2
-
-      - name: Prepare dependency and configuration migration
-        shell: bash
+      - name: Remove obsolete dependency and migration residue
         run: |
           set -euo pipefail
           node --input-type=module <<'NODE'
-          import fs from 'node:fs';
-          const read = (path) => fs.readFileSync(path, 'utf8');
-          const write = (path, value) => fs.writeFileSync(path, value);
-          const pkg = JSON.parse(read('package.json'));
-          // Refuse to overwrite a future upgrade or partially migrated project.
-          if (pkg.dependencies.hono !== '^4.13.23' ||
-              pkg.devDependencies['@cloudflare/vite-plugin'] !== '^1.72.1' ||
-              fs.existsSync('cloudflare.config.ts')) {
-            throw new Error('Expected the original v4/v1 toolchain; review main before retrying.');
-          }
-          pkg.dependencies.hono = '^5.0.2';
-          Object.assign(pkg.devDependencies, {
-            '@cloudflare/vite-plugin': '^2.0.3',
-            '@typescript/native': 'npm:typescript@7.0.2',
-            cf: '^1.1.0',
-            oxlint: '^1.97.0',
-            vite: '^8.4.2',
-            vitest: '^5.1.2',
-            wrangler: '^4.173.1',
-          });
-          // Svelte tools still import the TypeScript 6 JavaScript compiler API.
-          pkg.scripts.typecheck = 'svelte-check --tsconfig ./tsconfig.json --fail-on-warnings && node node_modules/@typescript/native/bin/tsc --noEmit';
-          pkg.scripts.deploy = 'bun run build && cf deploy --prebuilt';
-          pkg.devDependencies = Object.fromEntries(Object.entries(pkg.devDependencies).sort(([a], [b]) => a.localeCompare(b)));
-          write('package.json', JSON.stringify(pkg, null, 2) + '\n');
-
-          // Preserve all existing Worker settings and the complete asset routing allowlist.
-          const old = JSON.parse(read('wrangler.jsonc'));
-          const worker = {
-            name: old.name,
-            entrypoint: old.main,
-            compatibilityDate: old.compatibility_date,
-            workersDev: old.workers_dev,
-            previewUrls: old.preview_urls,
-            assets: {
-              notFoundHandling: old.assets.not_found_handling,
-              runWorkerFirst: old.assets.run_worker_first,
-            },
-          };
-          const config = 'import { defineConfig, defineWorker } from "cf/config";\n\n' +
-            'export default defineConfig({\n  worker: defineWorker(' +
-            JSON.stringify(worker, null, 2).replace(/\n/g, '\n  ') + '),\n});\n';
-          write('cloudflare.config.ts', config);
-          // Vite v2 uses its own configuration, and the existing Vite sourcemap setting is retained.
-          fs.unlinkSync('wrangler.jsonc');
-          const tsconfig = JSON.parse(read('tsconfig.json'));
-          tsconfig.include.push('cloudflare.config.ts');
-          write('tsconfig.json', JSON.stringify(tsconfig, null, 2) + '\n');
-          write('.gitignore', read('.gitignore').replace('.wrangler/\n', '.wrangler/\n.cloudflare/\n'));
-          write('README.md', read('README.md')
-            .replace('Requires [Bun](https://bun.sh).', 'Requires [Bun](https://bun.sh) and Node.js 24 (for the Cloudflare CLI).')
-            .replace('disabled in `wrangler.jsonc`.', 'disabled in `cloudflare.config.ts`. Deployment uses the Cloudflare CLI (`cf deploy --prebuilt`).')
-            .replace('Dependencies are pinned in `bun.lock`.', 'Dependencies are pinned in `bun.lock`. TypeScript 7 is used for standalone type checking; TypeScript 6 remains available for the Svelte compiler API.'));
+          import fs from "node:fs";
+          const read = p => fs.readFileSync(p,"utf8");
+          const write = (p,c) => fs.writeFileSync(p,c);
+          const pkg = JSON.parse(read("package.json"));
+          if (!pkg.dependencies["solid-js"] || pkg.dependencies.svelte || !pkg.scripts.deploy.includes("cf deploy")) throw Error("Expected completed Solid/Cloudflare migration");
+          delete pkg.devDependencies.wrangler;
+          write("package.json",JSON.stringify(pkg,null,2)+"\n");
+          const cssPath = "src/solid.css";
+          let css = read(cssPath).replace(/^\/\* (src\/[^\n]+)\.svelte \*\/$/gm, "/* $1 */");
+          css = css.split("\n").filter(line => !/\.ui-dropdown-trigger--language|\.language-picker > svg|\.copy-split-main|\.copy-split-arrow|^\.copy-menu(?:[- {]|$)|\.request-spinner|^@keyframes spin|^\.standards-notice svg|^\.info-callout svg|^\.nav-heading svg:last-child|^\.response-placeholder svg/.test(line)).join("\n");
+          css = css.replace(/^\.copy-split \{ display: inline-flex; position: relative; flex: 0 0 auto; \}\n/m, "")
+            .replace(".copy-split { display: flex; gap: 3px; min-width: 0; }",".copy-split { display: flex; gap: 3px; min-width: 0; flex: 0 0 auto; }")
+            .replace(/^\.standards-doc-link \{ color: var\(--accent\); font-weight: 650; \}\n/m,"")
+            .replace(".standards-doc-link { display: inline-flex;",".standards-doc-link { color: var(--accent); font-weight: 650; display: inline-flex;")
+            .replace(/^\.playground-header \{ background: var\(--panel\); \}\n/m,"")
+            .replace(/^\.request-bar \{ background: var\(--bg\); \}\n/m,"")
+            .replace(/\n{3,}/g,"\n\n");
+          write(cssPath,css);
+          const app=read("src/App.tsx").replace(' class={["shell", { "standards-shell": showStandards }]}',' class="shell"');
+          write("src/App.tsx",app);
+          const readme=read("README.md")
+            .replace("- Shared controls use accessible native form elements and keyboard-operable tabs.\n- Shared controls use accessible native form elements and keyboard-operable tabs.","- Shared controls use accessible native form elements and keyboard-operable tabs.")
+            .replace("Keep editable state with its closest owner (`$state`), use memos for computed values","Keep editable state with its closest owner using Solid signals and stores, use memos for computed values")
+            .replace(/Dependencies are pinned in `bun\.lock`\. CI uses[^\n]+/,"Dependencies are pinned in `bun.lock`. CI runs frozen installation, Oxlint, strict TypeScript checks, Bun unit/API tests, Vitest component tests, and Vite builds.");
+          write("README.md",readme);
           NODE
-
-      - name: Generate lockfile on Actions
-        run: bun install
-      - name: Verify reproducible lockfile
-        run: bun install --frozen-lockfile
-      - name: Verify native TypeScript version
-        run: node node_modules/@typescript/native/bin/tsc --version
+          if git grep -nE 'from ["\x27]wrangler|import\(["\x27]wrangler|wrangler (deploy|dev|types)' -- src worker shared build tests '*.config.ts' package.json; then
+            echo "Active Wrangler usage found; review before removing dependency."
+            exit 1
+          fi
+      - run: bun install
+      - run: bun install --frozen-lockfile
       - run: bun run lint
       - run: bun run test
       - run: bun run build
-
-      - name: Commit tested upgrade and lockfile directly to main
-        shell: bash
+      - name: Publish validated cleanup candidate
         env:
           GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
         run: |
           set -euo pipefail
-          gh auth setup-git
-          git fetch origin main
-          if [[ "$(git rev-parse HEAD)" != "$(git rev-parse origin/main)" ]]; then
-            echo "::error::main changed during validation; retry against the latest main."
-            exit 1
-          fi
-          git add -- package.json bun.lock cloudflare.config.ts wrangler.jsonc tsconfig.json .gitignore README.md
+          git add -- package.json bun.lock src/solid.css src/App.tsx README.md
           git diff --cached --check
           git diff --cached --stat
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git commit -m 'chore(deps): upgrade HTTPBin toolchain and regenerate Bun lockfile'
-          git push origin HEAD:refs/heads/main
+          export BASE_TREE="$(git rev-parse HEAD^{tree})"
+          export EXPECTED_TREE="$(git write-tree)"
+          node --input-type=module <<'NODE' > "$RUNNER_TEMP/cleanup-tree.json"
+          import {execFileSync} from "node:child_process";
+          const git=args=>execFileSync("git",args,{encoding:"utf8",maxBuffer:64*1024*1024});
+          const tree=git(["diff","--cached","--name-only","-z"]).split("\0").filter(Boolean).map(path=>({path,mode:"100644",type:"blob",content:git(["show",":"+path])}));
+          process.stdout.write(JSON.stringify({base_tree:process.env.BASE_TREE,tree}));
+          NODE
+          tree=$(gh api --method POST "repos/$REPOSITORY/git/trees" --input "$RUNNER_TEMP/cleanup-tree.json" --jq .sha)
+          test "$tree" = "$EXPECTED_TREE"
+          jq -n --arg tree "$tree" --arg parent "$(git rev-parse HEAD)" '{message:"chore: remove obsolete dependencies and migration residue",tree:$tree,parents:[$parent]}' > "$RUNNER_TEMP/cleanup-commit.json"
+          candidate=$(gh api --method POST "repos/$REPOSITORY/git/commits" --input "$RUNNER_TEMP/cleanup-commit.json" --jq .sha)
+          echo "TESTED_CLEANUP_COMMIT=$candidate"
+          echo "TESTED_CLEANUP_TREE=$tree"
+          echo "$candidate" >> "$GITHUB_STEP_SUMMARY"
