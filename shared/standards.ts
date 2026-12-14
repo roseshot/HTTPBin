@@ -9,6 +9,12 @@ export interface StandardCoverage {
 }
 
 export const standards: StandardCoverage[] = [
+  {"rfc":8949,"title":"Concise Binary Object Representation","level":"subset","implemented":"Definite-length JSON-compatible encoding and decoding, finite floats and text-key maps.","missing":"No tags, byte strings, non-string map keys, indefinite lengths or deterministic encoding claim."},
+  {"rfc":8785,"title":"JSON Canonicalization Scheme","level":"subset","implemented":"Duplicate detection, valid Unicode, UTF-16 key sorting and ECMAScript serialization.","missing":"Bounded JSON input; numbers use IEEE 754 binary64."},
+  {"rfc":7515,"title":"JSON Web Signature","level":"subset","implemented":"Fixed compact HS256 profile with actual verification.","missing":"Public test key; no arbitrary JOSE headers, detached content or identity verification."},
+  {"rfc":7518,"title":"JSON Web Algorithms","level":"subset","implemented":"HS256 with 256-bit test key.","missing":"Other JOSE algorithms not implemented."},
+  {"rfc":6570,"title":"URI Template","level":"subset","implemented":"Eight operators with string scalars and prefix modifiers.","missing":"No composite/explode expansion or general template validation."},
+  {"rfc":4648,"title":"Base-N Encodings","level":"subset","implemented":"Canonical padded Base32 and unpadded base64url encoding/decoding.","missing":"Limited encoding profiles; no generic base alphabet configuration."},
   { rfc: 7464, title: "JSON Text Sequences", level: "subset", implemented: "RS/LF framed UTF-8 JSON streams and strict encoder-format parser with recovery.", missing: "Parser buffers up to 1 MiB and requires LF on every record; no general streaming parser." },
   {"rfc":9532,"title":"HTTP Proxy-Status Parameter for Next-Hop Aliases","level":"demonstration","implemented":"Synthetic chain, empty chain and percent-encoded special characters.","missing":"No DNS resolution or proxy telemetry."},
   {"rfc":8470,"title":"Using Early Data in HTTP","level":"demonstration","implemented":"425 rejection for Early-Data: 1 and uncached response.","missing":"No TLS 0-RTT inspection or replay detection."},

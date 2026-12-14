@@ -68,6 +68,12 @@ The service exposes focused test fixtures for recently standardized behavior:
 | RFC 9292 | `POST /bhttp/encode` | Custom JSON message input using decoder shape; both framing modes, bounded ASCII fields, informational sections and trailers. No forwarding. |
 | RFC 7464 | `GET /stream/json-seq/{n}`, `POST /json-seq/parse` | RS/JSON/LF records, recovery at next RS; parser requires LF and caps records at 100 and bytes at 1 MiB. |
 
+| RFC 8949 | `POST /cbor/encode`, `POST /cbor/decode` | Definite-length JSON-compatible CBOR; text-key maps, safe integers and finite floats. No tags, byte strings or deterministic encoding claim. |
+| RFC 8785 | `POST /json/canonicalize` | Exact canonical UTF-8 JSON, duplicate-name rejection, UTF-16 key sorting and IEEE 754 numbers. |
+| RFC 7515 / 7518 | `POST /jws/sign`, `POST /jws/verify` | Compact HS256, fixed protected header and public 32-byte ASCII test key `httpbin-public-jws-test-key-00000`; not authentication. |
+| RFC 6570 | `POST /uri-template/expand` | Scalar string variables, all eight operators and prefix modifiers; no explode or composite expansion. Returns text in JSON, never fetches the result. |
+| RFC 4648 | `POST /encoding/base32`, `POST /encoding/base64url` | Canonical padded Base32 and unpadded base64url. Raw bytes in encode mode, encoded text in decode mode. |
+
 The OpenAPI description uses **OpenAPI 3.2.1**, which can express `QUERY`. The Swagger 2.0 compatibility output omits `QUERY` because Swagger 2.0 does not define this method. Support for the QUERY method at the browser and edge may vary; direct HTTP client tests are recommended.
 
 ## Resource behavior

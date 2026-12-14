@@ -273,6 +273,22 @@ export function openApi(origin: string) {
     sequence.requestBody={required:true,content:{"application/json-seq":{schema:{type:"string"}}}};
     sequence.responses={"200":{description:"Records and error indices",content:{"application/json":{schema:{type:"object"}}}},"400":{description:"Invalid sequence prefix"},"413":{description:"Content or record limit exceeded"},"415":{description:"Unsupported media type"}};
   }
+  const codecs=[
+    {path:"/cbor/encode",request:["application/json"],response:["application/cbor"]},
+    {path:"/cbor/decode",request:["application/cbor","text/plain"],response:["application/json"]},
+    {path:"/json/canonicalize",request:["application/json"],response:["application/json"]},
+    {path:"/uri-template/expand",request:["application/json"],response:["application/json"]},
+    {path:"/jws/sign",request:["application/octet-stream","text/plain"],response:["application/jose"]},
+    {path:"/jws/verify",request:["application/jose","text/plain"],response:["application/json"]},
+    ...["base32","base64url"].map(name=>({path:"/encoding/"+name,request:["application/octet-stream","text/plain"],response:["application/octet-stream","text/plain"]})),
+  ];
+  for(const fixture of codecs) {
+    const entry=paths[fixture.path]?.post as Record<string,unknown> | undefined;
+    if(!entry) continue;
+    const content=(media:string[])=>Object.fromEntries(media.map(type=>[type,type==="application/json"?{schema:{}}:type==="text/plain"||type==="application/jose"?{schema:{type:"string"}}:binary]));
+    entry.requestBody={required:true,content:content(fixture.request)};
+    entry.responses={"200":{description:"Codec result",content:content(fixture.response)},"400":{description:"Invalid input"},"413":{description:"Input too large"},"415":{description:"Unsupported media type"},...(fixture.path==="/jws/verify"?{"422":{description:"Signature mismatch"}}:{})};
+  }
   return {
     openapi: "3.2.1",
     info: {

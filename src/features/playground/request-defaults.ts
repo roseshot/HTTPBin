@@ -42,6 +42,14 @@ export function endpointRequestDefaults(endpoint: Endpoint): EndpointRequestDefa
     bodyMode = "text";
     body = DIGEST_BODY;
     headers.push({ key: "Content-Digest", value: DIGEST_HEADER });
+  } else if (endpoint.path === "/cbor/decode") {
+    bodyMode="text"; body="oWFhAQ==";
+  } else if (endpoint.path === "/uri-template/expand") {
+    body=JSON.stringify({template:"/search{?q,page}",variables:{q:"hello world",page:"2"}},null,2);
+  } else if (endpoint.path === "/jws/sign" || endpoint.path.startsWith("/encoding/base")) {
+    bodyMode="text"; body="hello";
+  } else if (endpoint.path === "/jws/verify") {
+    bodyMode="text"; body="eyJhbGciOiJIUzI1NiIsImtpZCI6Imh0dHBiaW4tandzLWRlbW8ifQ.aGVsbG8.Wf0rO6MUaL_n9_1N9oTaHR-m5pz-7LxTIXn81SJJR9I";
   } else if (endpoint.path === "/signature/sign" || endpoint.path === "/signature/verify") {
     bodyMode = "text"; body = "hello";
   } else if (endpoint.path === "/bhttp/encode" && endpoint.method === "POST") {
