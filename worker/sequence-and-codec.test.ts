@@ -30,7 +30,7 @@ describe("Advanced codec extensions",()=>{
     expect((await verify("hello",{...value.headers,Signature:"sig1=:"+base64(new Uint8Array(64))+":"})).status).toBe(422);
   });
   test("custom Binary HTTP encoder round trips both framing modes",async()=>{
-    const message={kind:"response",control:{status:201},informational:[{status:103,headers:[["link","</get>"]]}],headers:[["x-test","demo"],["x-test","again"]],contentBase64:"AAH/",trailers:[["x-end","yes"]],padding:3};
+    const message: ReturnType<typeof decodeBhttp> = {kind:"response",control:{status:201},informational:[{status:103,headers:[["link","</get>"]]}],headers:[["x-test","demo"],["x-test","again"]],contentBase64:"AAH/",trailers:[["x-end","yes"]],padding:3};
     for(const framing of ["known","indeterminate"]) {
       const result=await app.request("/bhttp/encode?framing="+framing,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(message)});
       expect(result.status).toBe(200);
