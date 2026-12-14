@@ -85,6 +85,18 @@ describe("Endpoint Playground defaults", () => {
     expect(await response.json()).toEqual({ title: "Updated", author: { name: "demo" }, tags: ["http", "test"] });
   });
 
+  test("runs JSON sequence and custom binary HTTP examples", async () => {
+    for (const path of ["/json-seq/parse", "/bhttp/encode"]) {
+      const endpoint = endpoints.find(item => item.path === path && item.method === "POST")!;
+      const defaults = endpointRequestDefaults(endpoint);
+      const request = buildRequest({ ...defaults, params: defaults.params.map(({key,value})=>pair(key,value)), headers: defaults.headers.map(({key,value})=>pair(key,value)), formRows: [], followRedirect: true }, "https://example.test", key=>key);
+      const response = await app.request(request.url, { method: defaults.method, headers: request.requestHeaders, body: request.payload });
+      expect(response.status).toBe(200);
+      if (path === "/json-seq/parse") expect(await response.json()).toEqual({records:[{index:0,value:{hello:"world"}},{index:1,value:42}],errors:[]});
+      else expect(response.headers.get("content-type")).toBe("message/bhttp");
+    }
+  });
+
   test("prefills runnable RFC examples for Content-Digest and Prefer", async () => {
     const digest = sample("/digest/verify");
     expect(digest.method).toBe("POST");

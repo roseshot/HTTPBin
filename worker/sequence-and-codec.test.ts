@@ -12,7 +12,7 @@ describe("Advanced codec extensions",()=>{
     expect(result.headers.get("content-encoding")).toBe("dcb");
     const bytes=new Uint8Array(await result.arrayBuffer());
     expect(base64(bytes)).toBe(dcbFrame);
-    expect([...bytes.slice(0,4)]).toEqual([255,68,67,66]);
+    expect(bytes.slice(0,4)).toEqual(Uint8Array.of(255,68,67,66));
     expect(base64(bytes.slice(4,36))).toBe(dictionaryHash);
     expect((await app.request("https://example.test/compression/dcb",{method:"HEAD",headers})).headers.get("content-encoding")).toBe("dcb");
     expect((await app.request("https://example.test/compression/dcb",{headers:{...headers,"available-dictionary":":bad:"}})).status).toBe(406);
