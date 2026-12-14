@@ -119,3 +119,62 @@ export function decodeBhttp(bytes: Uint8Array) {
   if (padding.some(byte => byte !== 0)) throw Error("Nonzero padding");
   return { kind: request ? "request" : "response", control, informational, headers, contentBase64: base64(content), trailers, padding: padding.length };
 }
+
+
+// RFC 9292 bounded custom message encoding; input uses the decoder's JSON shape.
+function object(value: unknown): Record<string,unknown> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw Error("Expected object");
+  return value as Record<string,unknown>;
+}
+function asciiText(value: unknown): string {
+  if (typeof value !== "string" || value.length > 8192 || [...value].some(char=>char.charCodeAt(0)<32||char.charCodeAt(0)>126)) throw Error("Invalid ASCII field");
+  return value;
+}
+function encodeFields(value: unknown, indeterminate: boolean): Uint8Array {
+  if (!Array.isArray(value) || value.length > 128) throw Error("Expected at most 128 fields");
+  const entries: Fields = value.map(item=>{
+    if (!Array.isArray(item)||item.length!==2) throw Error("Expected name/value pair");
+    const name=asciiText(item[0]), text=asciiText(item[1]);
+    if (!/^[!#$%&'*+.^_\x60|~0-9a-z-]+$/.test(name)) throw Error("Invalid lower-case field name");
+    return [name,text];
+  });
+  return indeterminate ? concat([...entries.flatMap(([name,text])=>[string(name),string(text)]),integer(0)]) : fieldSection(entries);
+}
+function statusCode(value: unknown, min: number, max: number): number {
+  if(typeof value!=="number" || !Number.isInteger(value) || value<min || value>max) throw Error("Invalid status");
+  return value;
+}
+export function encodeBhttp(input: unknown, indeterminate = false): Uint8Array<ArrayBuffer> {
+  const message=object(input);
+  const request=message.kind==="request";
+  if (!request && message.kind!=="response") throw Error("Invalid kind");
+  const control=object(message.control);
+  const info=message.informational ?? [];
+  if (!Array.isArray(info) || info.length>16 || (request && info.length)) throw Error("Invalid informational sections");
+  const parts: Uint8Array[]=[integer((request?0:1)+(indeterminate?2:0))];
+  if(request) {
+    const method=asciiText(control.method), scheme=asciiText(control.scheme), authority=asciiText(control.authority), path=asciiText(control.path);
+    if(!/^[A-Za-z!#$%&'*+.^_\x60|~0-9-]+$/.test(method)||!/^[a-z][a-z0-9+.-]*$/.test(scheme)||!path) throw Error("Invalid control data");
+    parts.push(...[method,scheme,authority,path].map(string));
+  } else {
+    for(const value of info) {
+      const section=object(value);
+      parts.push(integer(statusCode(section.status,100,199)),encodeFields(section.headers??[],indeterminate));
+    }
+    parts.push(integer(statusCode(control.status,200,599)));
+  }
+  parts.push(encodeFields(message.headers??[],indeterminate));
+  const encoded=message.contentBase64??"";
+  if(typeof encoded!=="string"||encoded.length>Math.ceil(MAX_BYTES/3)*4) throw Error("Invalid content");
+  const content=fromBase64(encoded);
+  if(indeterminate) {
+    for(let i=0;i<content.length;i+=16384) parts.push(field(content.subarray(i,i+16384)));
+    parts.push(integer(0));
+  } else parts.push(field(content));
+  parts.push(encodeFields(message.trailers??[],indeterminate));
+  const padding=message.padding??0;
+  if(typeof padding!=="number"||!Number.isInteger(padding)||padding<0||padding>8192) throw Error("Invalid padding");
+  if(parts.reduce((sum,part)=>sum+part.length,0)+padding>MAX_BYTES) throw Error("Encoded message exceeds 1 MiB");
+  parts.push(new Uint8Array(padding));
+  return concat(parts);
+}

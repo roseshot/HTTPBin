@@ -194,6 +194,7 @@ export function openApi(origin: string) {
     { path: "/bhttp/encode", methods: ["get","head"], media: "message/bhttp", fields: [], request: [], errors: [] },
     { path: "/bhttp/decode", methods: ["post"], media: "application/json", fields: [], request: ["message/bhttp","text/plain"], errors: ["413","415"] },
     { path: "/compression/dictionary", methods: ["get","head"], media: "text/plain", fields: ["Use-As-Dictionary"], request: [], errors: [] },
+    { path: "/compression/dcb", methods: ["get","head"], media: "text/plain", fields: ["Content-Encoding","Vary","Content-Length"], request: [], errors: ["406"] },
     { path: "/compression/dcz", methods: ["get","head"], media: "text/plain", fields: ["Content-Encoding","Vary","Content-Length"], request: [], errors: ["406"] },
     { path: "/auth/concealed", methods: ["post"], media: "application/json", fields: [], request: ["application/json"], errors: ["413","415","422"] },
   ];
@@ -257,6 +258,20 @@ export function openApi(origin: string) {
   if (serialize) {
     serialize.requestBody={required:true,content:{"application/json":{schema:{}}}};
     serialize.responses={"200":{description:"Serialized field",content:{"text/plain":{schema:{type:"string"}}}},"400":{description:"Invalid typed field"},"413":{description:"Input too large"},"415":{description:"Unsupported media type"}};
+  }
+  const customBhttp=paths["/bhttp/encode"]?.post as Record<string,unknown> | undefined;
+  if(customBhttp) {
+    customBhttp.requestBody={required:true,content:{"application/json":{schema:{type:"object"}}}};
+    customBhttp.responses={"200":{description:"Encoded Binary HTTP message",content:{"message/bhttp":binary}},"400":{description:"Invalid custom message"},"413":{description:"Content too large"},"415":{description:"Unsupported media type"}};
+  }
+  for(const method of ["get","head"]) {
+    const entry=paths["/stream/json-seq/{n}"]?.[method] as Record<string,unknown> | undefined;
+    if(entry) entry.responses={"200":{description:"JSON Text Sequence",...(method==="head"?{}:{content:{"application/json-seq":{schema:{type:"string"}}}})},"400":{description:"Invalid count or delay"}};
+  }
+  const sequence=paths["/json-seq/parse"]?.post as Record<string,unknown> | undefined;
+  if(sequence) {
+    sequence.requestBody={required:true,content:{"application/json-seq":{schema:{type:"string"}}}};
+    sequence.responses={"200":{description:"Records and error indices",content:{"application/json":{schema:{type:"object"}}}},"400":{description:"Invalid sequence prefix"},"413":{description:"Content or record limit exceeded"},"415":{description:"Unsupported media type"}};
   }
   return {
     openapi: "3.2.1",

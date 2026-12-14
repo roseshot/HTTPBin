@@ -48,7 +48,7 @@ The service exposes focused test fixtures for recently standardized behavior:
 
 | RFC 9421 | `POST /signature/sign`, `POST /signature/verify` | Fixed HMAC-SHA256 profile covering method, path and actual content digest. Public test key; no identity or replay protection. |
 | RFC 9292 | `GET /bhttp/encode`, `POST /bhttp/decode` | Known- and indeterminate-length request/response fixtures; bounded ASCII field decoder with informational sections, trailers and zero padding. Never forwards messages. |
-| RFC 9842 | `GET /compression/dictionary`, `GET /compression/dcz` | HTTPS dictionary advertisement and real precompressed raw-dictionary Zstandard frame, SHA-256 matching, explicit coding negotiation and identity fallback. No dcb or dynamic encoder. |
+| RFC 9842 | `GET /compression/dictionary`, `GET /compression/dcz` | HTTPS dictionary advertisement and real precompressed raw-dictionary Zstandard frame, SHA-256 matching, explicit coding negotiation and identity fallback. Supports fixed DCB and DCZ frames; no dynamic encoder. |
 | RFC 9729 | `POST /auth/concealed` | Offline Ed25519 signature verification over synthetic 48-byte exporter output. No TLS connection binding or authentication. |
 
 | RFC 6902 / 6901 | `PATCH /patch/json` | Six ordered JSON Patch operations and JSON Pointer escaping; fresh sample document, 128 operations, 1 MiB output, 64 levels. Whole-document removal is excluded. |
@@ -62,6 +62,11 @@ The service exposes focused test fixtures for recently standardized behavior:
 | RFC 7838 | `GET /alt-svc` | HTTPS same-origin alternative with ma=0, or explicit clear. No alternative service verification. |
 | RFC 9651 | `POST /structured-fields/serialize` | Serialize the parsed typed JSON value to ASCII. Decimal input must have at most three fractional digits; empty list/dictionary yields empty text (omit the field when sending). |
 | RFC 9292 | `GET /bhttp/encode?framing=indeterminate` | Indeterminate-length framing, chunk concatenation and zero terminators in the decoder. |
+
+| RFC 9842 | `GET /compression/dcb` | Shared Brotli prefix-dictionary frame, independently decompressed using Brotli 1.2.0. Fetch `/compression/dictionary?coding=dcb` for matching advertisement. |
+| RFC 9421 | `POST /signature/sign?alg=ed25519` | Ed25519 fixed component profile, verifies through the existing signature endpoint. Private key is public test material. |
+| RFC 9292 | `POST /bhttp/encode` | Custom JSON message input using decoder shape; both framing modes, bounded ASCII fields, informational sections and trailers. No forwarding. |
+| RFC 7464 | `GET /stream/json-seq/{n}`, `POST /json-seq/parse` | RS/JSON/LF records, recovery at next RS; parser requires LF and caps records at 100 and bytes at 1 MiB. |
 
 The OpenAPI description uses **OpenAPI 3.2.1**, which can express `QUERY`. The Swagger 2.0 compatibility output omits `QUERY` because Swagger 2.0 does not define this method. Support for the QUERY method at the browser and edge may vary; direct HTTP client tests are recommended.
 

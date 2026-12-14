@@ -48,3 +48,27 @@ export async function verifyConcealedFixture(value: unknown) {
   const key = await crypto.subtle.importKey("raw",publicKey,{name:"Ed25519"},false,["verify"]);
   return crypto.subtle.verify("Ed25519",key,proof,signed);
 }
+
+
+// RFC 9421 Ed25519 profile with deliberately public test-only key material.
+export const ed25519SignatureInput = 'sig1=("@method" "@path" "content-digest");keyid="httpbin-ed25519-demo";alg="ed25519"';
+export const ed25519PublicKey = "A6EHv/POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg=";
+const ed25519PrivateKey = "MC4CAQAwBQYDK2VwBCIEIAABAgMEBQYHCAkKCwwNDg8QERITFBUWFxgZGhscHR4f";
+export function ed25519Base(digest: string) {
+  return signatureBase(digest).replace(signatureInput.slice(5),ed25519SignatureInput.slice(5));
+}
+export async function signEd25519(digest: string) {
+  const key=await crypto.subtle.importKey("pkcs8",fromBase64(ed25519PrivateKey),{name:"Ed25519"},false,["sign"]);
+  return "sig1=:"+base64(new Uint8Array(await crypto.subtle.sign("Ed25519",key,encoder.encode(ed25519Base(digest)))))+":";
+}
+export async function verifyEd25519(digest: string, signature: string): Promise<boolean> {
+  const match=/^sig1=:([A-Za-z0-9+/]{86}==):$/.exec(signature);
+  if(!match) return false;
+  try {
+    const key=await crypto.subtle.importKey("raw",fromBase64(ed25519PublicKey),{name:"Ed25519"},false,["verify"]);
+    return await crypto.subtle.verify("Ed25519",key,fromBase64(match[1]!),encoder.encode(ed25519Base(digest)));
+  } catch { return false; }
+}
+// Brotli 1.2.0 raw prefix dictionary, quality 11, lgwin 22; decoded with
+// BrotliDecoderAttachDictionary and verified against dictionaryContent.
+export const dcbFrame = "/0RDQihSDoJ4fYyswBFJD0t9ieoJ//RMcZ1SqJhFkbTOi4xSG4oA+CUUuhBDFAlMZsJNT09R7zEU";

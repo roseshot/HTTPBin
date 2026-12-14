@@ -4,6 +4,7 @@ import { error, escapeHtml } from "./lib/http";
 import { problem } from "./lib/protocol";
 import { mergePatchMediaType } from "./lib/merge-patch";
 import { jsonPatchMediaType } from "./lib/json-patch";
+import { registerJsonSequenceRoutes } from "./routes/json-sequence";
 import { registerTransportFixtures } from "./routes/transport-fixtures";
 import { registerStandardsExtraRoutes } from "./routes/standards-extra";
 import { registerAdvancedRoutes } from "./routes/advanced";
@@ -51,6 +52,7 @@ app.options("/*", (c) => {
   return new Response(null, { status: 204, headers: { "allow": methods.join(", "), "cache-control": "no-store", ...(new URL(c.req.url).pathname === "/patch/merge" ? { "accept-patch": mergePatchMediaType } : new URL(c.req.url).pathname === "/patch/json" ? { "accept-patch": jsonPatchMediaType } : {}) } });
 });
 
+registerJsonSequenceRoutes(app);
 registerTransportFixtures(app);
 registerStandardsExtraRoutes(app);
 registerAdvancedRoutes(app);

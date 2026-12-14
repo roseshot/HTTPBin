@@ -44,6 +44,11 @@ export function endpointRequestDefaults(endpoint: Endpoint): EndpointRequestDefa
     headers.push({ key: "Content-Digest", value: DIGEST_HEADER });
   } else if (endpoint.path === "/signature/sign" || endpoint.path === "/signature/verify") {
     bodyMode = "text"; body = "hello";
+  } else if (endpoint.path === "/bhttp/encode" && endpoint.method === "POST") {
+    body=JSON.stringify({kind:"response",control:{status:200},headers:[["content-type","text/plain"]],contentBase64:"aGVsbG8=",trailers:[],padding:0},null,2);
+  } else if (endpoint.path === "/json-seq/parse") {
+    bodyMode="text"; body='\u001e{"hello":"world"}\n\u001e42\n';
+    headers.push({key:"Content-Type",value:"application/json-seq"});
   } else if (endpoint.path === "/bhttp/decode") {
     bodyMode = "text"; body = "AANHRVQFaHR0cHMMZXhhbXBsZS50ZXN0BC9nZXQAAAA=";
   } else if (endpoint.path === "/auth/concealed") {

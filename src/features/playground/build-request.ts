@@ -31,7 +31,7 @@ export function buildRequest(config: Omit<RequestConfig, "onResponseStart">, ori
     let payload: BodyInit | undefined;
     if (method !== "GET" && method !== "HEAD" && method !== "OPTIONS" && bodyMode !== "none") {
       if (bodyMode === "json") { if (!requestHeaders.has("content-type")) requestHeaders.set("content-type", "application/json"); payload = body; }
-      else if (bodyMode === "text") { requestHeaders.set("content-type", "text/plain; charset=utf-8"); payload = body; }
+      else if (bodyMode === "text") { if (!requestHeaders.has("content-type")) requestHeaders.set("content-type", "text/plain; charset=utf-8"); payload = body; }
       else if (bodyMode === "binary") { requestHeaders.set("content-type", "application/octet-stream"); payload = body; }
       else if (bodyMode === "form") {
         const data = new URLSearchParams();

@@ -14,6 +14,7 @@ export default defineConfig({
         "/signature/*",
         "/bhttp/*",
         "/compression/*",
+        "/json-seq/parse",
         "/auth/concealed",
         "/digest/*",
         "/prefer",
