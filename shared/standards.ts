@@ -9,13 +9,16 @@ export interface StandardCoverage {
 }
 
 export const standards: StandardCoverage[] = [
+  {"rfc":9532,"title":"HTTP Proxy-Status Parameter for Next-Hop Aliases","level":"demonstration","implemented":"Synthetic chain, empty chain and percent-encoded special characters.","missing":"No DNS resolution or proxy telemetry."},
+  {"rfc":8470,"title":"Using Early Data in HTTP","level":"demonstration","implemented":"425 rejection for Early-Data: 1 and uncached response.","missing":"No TLS 0-RTT inspection or replay detection."},
+  {"rfc":7838,"title":"HTTP Alternative Services","level":"demonstration","implemented":"Same-origin HTTPS Alt-Svc with zero max-age and clear.","missing":"No alternative connection verification or transport control."},
   {"rfc":6902,"title":"JSON Patch","level":"subset","implemented":"All six operation types on a stateless fixture, bounded size and depth.","missing":"No persistent writes, arbitrary target input or whole-document removal."},
   {"rfc":6901,"title":"JSON Pointer","level":"subset","implemented":"Escaped member names, root pointers and array index resolution for JSON Patch.","missing":"No URI-fragment representation."},
   {"rfc":8246,"title":"HTTP Immutable Responses","level":"demonstration","implemented":"Stable versioned fixture and immutable directive.","missing":"No actual cache behavior guarantee."},
   {"rfc":5861,"title":"HTTP Cache-Control Extensions for Stale Content","level":"demonstration","implemented":"stale-while-revalidate and stale-if-error response policy.","missing":"No real intermediary cache or stale response management."},
   {"rfc":8942,"title":"HTTP Client Hints","level":"subset","implemented":"HTTPS Accept-CH, Vary and a low-entropy mobile hint representation.","missing":"No browser opt-in lifecycle or high-entropy collection."},
   {"rfc":9421,"title":"HTTP Message Signatures","level":"subset","implemented":"Fixed HMAC-SHA256 request component profile and content digest, signing and verification.","missing":"Public test key; no authentication, replay protection, arbitrary components or other algorithms."},
-  {"rfc":9292,"title":"Binary Representation of HTTP Messages","level":"subset","implemented":"Known-length request and response encoding fixtures and bounded decoder, including informational responses and padding.","missing":"No indeterminate-length decoding, arbitrary encoder inputs, non-ASCII fields or forwarding."},
+  {"rfc":9292,"title":"Binary Representation of HTTP Messages","level":"subset","implemented":"Known- and indeterminate-length request and response fixtures and decoder, including chunk concatenation, informational responses and padding.","missing":"No arbitrary encoder inputs, non-ASCII fields or forwarding; resource caps apply."},
   {"rfc":9842,"title":"Compression Dictionary Transport","level":"subset","implemented":"HTTPS dictionary advertisement and real precompressed dcz response with hash negotiation and identity fallback.","missing":"No dynamic compression, dcb, dictionary store or verified edge delivery."},
   {"rfc":9729,"title":"Concealed HTTP Authentication","level":"demonstration","implemented":"Offline Ed25519 signature and verification-value checks over synthetic exporter bytes.","missing":"No real TLS exporter, Authorization scheme processing or connection authentication."},
   {
@@ -85,8 +88,8 @@ export const standards: StandardCoverage[] = [
     rfc: 9651,
     title: "Structured Field Values",
     level: "subset",
-    implemented: "Item/List/Dictionary parsing, eight bare types, inner lists and parameters; typed JSON inspection.",
-    missing: "No general serializer or full interoperability conformance suite.",
+    implemented: "Item/List/Dictionary parsing and serialization, eight bare types, inner lists and parameters; typed JSON inspection.",
+    missing: "Typed decimal input must already have at most three fractional digits; no full interoperability conformance suite.",
   },
   {
     rfc: 7240,

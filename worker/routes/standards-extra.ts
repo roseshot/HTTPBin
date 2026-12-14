@@ -3,7 +3,7 @@ import { intParam, json } from "../lib/http";
 import { boundedBody, problem } from "../lib/protocol";
 import { mergePatchTarget } from "../lib/merge-patch";
 import { applyJsonPatch, jsonPatchMediaType, PatchError } from "../lib/json-patch";
-import { parseStructuredField } from "../lib/structured-fields";
+import { parseStructuredField, serializeStructuredField } from "../lib/structured-fields";
 
 export function registerStandardsExtraRoutes(app: Hono): void {
   app.patch("/patch/json", async c => {
@@ -28,6 +28,18 @@ export function registerStandardsExtraRoutes(app: Hono): void {
       const value = new TextDecoder("utf-8",{fatal:true,ignoreBOM:true}).decode(bytes);
       return json({kind,parsed:parseStructuredField(kind,value)});
     } catch { return problem("Invalid RFC 9651 field value.",400); }
+  });
+  app.post("/structured-fields/serialize", async c => {
+    const kind = c.req.query("kind") ?? "dictionary";
+    if (kind !== "item" && kind !== "list" && kind !== "dictionary") return problem("Use kind=item, list or dictionary.",400);
+    if (c.req.header("content-type")?.split(";")[0]?.trim().toLowerCase() !== "application/json") return problem("Send typed JSON.",415);
+    const bytes = await boundedBody(c.req.raw);
+    if (bytes instanceof Response) return bytes;
+    if (bytes.length > 65536) return problem("Typed JSON exceeds 64 KiB.",413);
+    try {
+      const value: unknown = JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
+      return new Response(serializeStructuredField(kind,value),{headers:{"content-type":"text/plain; charset=utf-8","cache-control":"no-store"}});
+    } catch { return problem("Invalid or oversized typed Structured Field.",400); }
   });
   app.get("/cache/immutable/:version", c => {
     const version = c.req.param("version");

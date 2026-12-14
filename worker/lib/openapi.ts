@@ -239,6 +239,25 @@ export function openApi(origin: string) {
     }
   }
 
+  const transport = [
+    {path:"/proxy/alias",fields:["Proxy-Status"]},
+    {path:"/early-data",fields:["Vary"]},
+    {path:"/alt-svc",fields:["Alt-Svc"]},
+  ];
+  for (const fixture of transport) for (const method of ["get","head"]) {
+    const entry = paths[fixture.path]?.[method] as Record<string,unknown> | undefined;
+    if (!entry) continue;
+    entry.responses = {
+      "200":{description:"Fixture response",headers:Object.fromEntries(fixture.fields.map(name=>[name,{schema:{type:"string"}}])),...(method==="head"?{}:{content:{"application/json":{schema:{type:"object"}}}})},
+      "400":{description:"Invalid fixture parameters"},
+      ...(fixture.path==="/early-data"?{"425":{description:"Too Early",headers:{"Cache-Control":{schema:{type:"string"}}},...(method==="head"?{}:{content:{"application/problem+json":{schema:{type:"object"}}}})}}:{}),
+    };
+  }
+  const serialize = paths["/structured-fields/serialize"]?.post as Record<string,unknown> | undefined;
+  if (serialize) {
+    serialize.requestBody={required:true,content:{"application/json":{schema:{}}}};
+    serialize.responses={"200":{description:"Serialized field",content:{"text/plain":{schema:{type:"string"}}}},"400":{description:"Invalid typed field"},"413":{description:"Input too large"},"415":{description:"Unsupported media type"}};
+  }
   return {
     openapi: "3.2.1",
     info: {

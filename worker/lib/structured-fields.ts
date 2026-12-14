@@ -1,4 +1,4 @@
-// RFC 9651 parse-only fixture, with explicit JSON type tags.
+// RFC 9651 parse/serialize fixture, with explicit JSON type tags.
 type Bare = { type: "integer" | "decimal" | "string" | "token" | "bytes" | "boolean" | "date" | "display-string"; value: string | number | boolean };
 type Params = Record<string, Bare>;
 type Item = { value: Bare; params: Params };
@@ -121,4 +121,77 @@ class Parser {
 }
 export function parseStructuredField(kind: FieldKind, field: string) {
   return new Parser(field).parse(kind);
+}
+
+function record(value: unknown): Record<string, unknown> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) throw Error("Expected object");
+  return value as Record<string, unknown>;
+}
+function validKey(key: string): string {
+  if (!/^[a-z*][a-z0-9_.*-]*$/.test(key)) throw Error("Invalid key");
+  return key;
+}
+function bareText(input: unknown): string {
+  const {type,value} = record(input);
+  switch(type) {
+    case "integer":
+    case "date":
+      if (typeof value !== "number" || !Number.isInteger(value) || Math.abs(value)>999999999999999) throw Error("Invalid integer");
+      return (type==="date"?"@":"")+String(value);
+    case "decimal": {
+      if(typeof value!=="number" || !Number.isFinite(value) || Math.abs(value)>999999999999.999 || Number(value.toFixed(3))!==value) throw Error("Decimal must have at most three fractional digits");
+      return value.toFixed(3).replace(/0+$/,"").replace(/\.$/,".0");
+    }
+    case "string":
+      if(typeof value!=="string" || [...value].some(c=>c.charCodeAt(0)<32||c.charCodeAt(0)>126)) throw Error("Invalid string");
+      return '"'+value.replace(/["\\]/g,c=>"\\"+c)+'"';
+    case "token":
+      if(typeof value!=="string" || !/^[A-Za-z*][A-Za-z0-9!#$%&'*+.^_\x60|~:/-]*$/.test(value)) throw Error("Invalid token");
+      return value;
+    case "bytes":
+      if(typeof value!=="string" || !/^[A-Za-z0-9+/]*={0,2}$/.test(value) || btoa(atob(value))!==value) throw Error("Expected canonical base64");
+      return ":"+value+":";
+    case "boolean":
+      if(typeof value!=="boolean") throw Error("Invalid Boolean");
+      return value?"?1":"?0";
+    case "display-string": {
+      if(typeof value!=="string") throw Error("Invalid display string");
+      // encodeURIComponent rejects unpaired surrogates.
+      encodeURIComponent(value);
+      return '%"'+Array.from(new TextEncoder().encode(value),byte=>byte>=32&&byte<=126&&byte!==34&&byte!==37?String.fromCharCode(byte):"%"+byte.toString(16).padStart(2,"0")).join("")+'"';
+    }
+    default: throw Error("Unknown bare type");
+  }
+}
+function trueBare(value: unknown) {
+  const bare=record(value);
+  return bare.type==="boolean"&&bare.value===true;
+}
+function parameterText(input: unknown): string {
+  return Object.entries(record(input)).map(([key,value])=>";"+validKey(key)+(trueBare(value)?"":"="+bareText(value))).join("");
+}
+function itemText(input: unknown): string {
+  const item=record(input);
+  return bareText(item.value)+parameterText(item.params);
+}
+function memberText(input: unknown): string {
+  const member=record(input);
+  if(Object.hasOwn(member,"items")) {
+    if(!Array.isArray(member.items)||Object.hasOwn(member,"value")) throw Error("Invalid inner list");
+    return "("+member.items.map(itemText).join(" ")+")"+parameterText(member.params);
+  }
+  return itemText(member);
+}
+export function serializeStructuredField(kind: FieldKind,input: unknown): string {
+  let result: string;
+  if(kind==="item") result=itemText(input);
+  else if(kind==="list") {
+    if(!Array.isArray(input)) throw Error("Expected list");
+    result=input.map(memberText).join(", ");
+  } else result=Object.entries(record(input)).map(([key,value])=>{
+    const member=record(value);
+    return validKey(key)+(Object.hasOwn(member,"value")&&!Object.hasOwn(member,"items")&&trueBare(member.value)?parameterText(member.params):"="+memberText(member));
+  }).join(", ");
+  if(result.length>8192) throw Error("Serialized field exceeds limit");
+  return result;
 }

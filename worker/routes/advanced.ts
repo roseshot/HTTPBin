@@ -39,7 +39,9 @@ export function registerAdvancedRoutes(app: Hono): void {
   app.get("/bhttp/encode", c => {
     const kind = c.req.query("kind") ?? "request";
     if (kind !== "request" && kind !== "response") return problem("Use kind=request or response.",400);
-    return new Response(bhttpFixture(kind), { headers: { "content-type": "message/bhttp", "cache-control": "no-store" } });
+    const framing = c.req.query("framing") ?? "known";
+    if (framing !== "known" && framing !== "indeterminate") return problem("Use framing=known or indeterminate.",400);
+    return new Response(bhttpFixture(kind,framing === "indeterminate"), { headers: { "content-type": "message/bhttp", "cache-control": "no-store" } });
   });
   app.post("/bhttp/decode", async c => {
     const type = c.req.header("content-type")?.split(";")[0]?.trim().toLowerCase();
@@ -47,7 +49,7 @@ export function registerAdvancedRoutes(app: Hono): void {
     const bytes = await boundedBody(c.req.raw);
     if (bytes instanceof Response) return bytes;
     try { return json(decodeBhttp(type === "text/plain" ? fromBase64(new TextDecoder("utf-8",{fatal:true}).decode(bytes).trim()) : bytes)); }
-    catch { return problem("Invalid or unsupported known-length binary HTTP message.",400); }
+    catch { return problem("Invalid or unsupported binary HTTP message.",400); }
   });
   app.get("/compression/dictionary", c => new Response(dictionary, { headers: {
     "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=3600, no-transform",

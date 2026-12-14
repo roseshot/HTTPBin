@@ -47,15 +47,21 @@ The service exposes focused test fixtures for recently standardized behavior:
 | RFC 7396 / 5789 | `PATCH /patch/merge` | Applies a JSON Merge Patch to a fresh fixture document, no storage. Accept-Patch discovery on OPTIONS, 1 MiB input and 64-level nesting limit. |
 
 | RFC 9421 | `POST /signature/sign`, `POST /signature/verify` | Fixed HMAC-SHA256 profile covering method, path and actual content digest. Public test key; no identity or replay protection. |
-| RFC 9292 | `GET /bhttp/encode`, `POST /bhttp/decode` | Known-length request/response fixtures; bounded ASCII field decoder with informational sections, trailers and zero padding. Never forwards messages. |
+| RFC 9292 | `GET /bhttp/encode`, `POST /bhttp/decode` | Known- and indeterminate-length request/response fixtures; bounded ASCII field decoder with informational sections, trailers and zero padding. Never forwards messages. |
 | RFC 9842 | `GET /compression/dictionary`, `GET /compression/dcz` | HTTPS dictionary advertisement and real precompressed raw-dictionary Zstandard frame, SHA-256 matching, explicit coding negotiation and identity fallback. No dcb or dynamic encoder. |
 | RFC 9729 | `POST /auth/concealed` | Offline Ed25519 signature verification over synthetic 48-byte exporter output. No TLS connection binding or authentication. |
 
 | RFC 6902 / 6901 | `PATCH /patch/json` | Six ordered JSON Patch operations and JSON Pointer escaping; fresh sample document, 128 operations, 1 MiB output, 64 levels. Whole-document removal is excluded. |
-| RFC 9651 | `POST /structured-fields/parse` | Parse-only typed JSON inspection of Item, List and Dictionary, including date and display string. 8192 ASCII bytes; no generic serializer or full conformance claim. |
+| RFC 9651 | `POST /structured-fields/parse` | Typed JSON inspection of Item, List and Dictionary, including date and display string. 8192 ASCII bytes; no full conformance claim. |
 | RFC 8246 | `GET /cache/immutable/{version}` | Stable versioned response and bounded immutable lifetime. |
 | RFC 5861 | `GET /cache/stale` | Stale-while-revalidate and stale-if-error directives; no intermediary cache is implemented. |
 | RFC 8942 | `GET /client-hints` | HTTPS Accept-CH and Vary for low-entropy Sec-CH-UA-Mobile; no storage or high-entropy collection. |
+
+| RFC 9532 | `GET /proxy/alias` | Synthetic next-hop alias lists with percent-encoded special characters; no DNS lookup. |
+| RFC 8470 | `GET /early-data` | 425 for Early-Data: 1; no TLS handshake inspection. |
+| RFC 7838 | `GET /alt-svc` | HTTPS same-origin alternative with ma=0, or explicit clear. No alternative service verification. |
+| RFC 9651 | `POST /structured-fields/serialize` | Serialize the parsed typed JSON value to ASCII. Decimal input must have at most three fractional digits; empty list/dictionary yields empty text (omit the field when sending). |
+| RFC 9292 | `GET /bhttp/encode?framing=indeterminate` | Indeterminate-length framing, chunk concatenation and zero terminators in the decoder. |
 
 The OpenAPI description uses **OpenAPI 3.2.1**, which can express `QUERY`. The Swagger 2.0 compatibility output omits `QUERY` because Swagger 2.0 does not define this method. Support for the QUERY method at the browser and edge may vary; direct HTTP client tests are recommended.
 

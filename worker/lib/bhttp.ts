@@ -30,9 +30,12 @@ function fieldSection(fields: Fields): Uint8Array {
   return field(concat(fields.flatMap(([name,value]) => [string(name), string(value)])));
 }
 // Complete known-length fixtures; no network forwarding or execution.
-export function bhttpFixture(kind: "request" | "response"): Uint8Array<ArrayBuffer> {
+export function bhttpFixture(kind: "request" | "response", indeterminate = false): Uint8Array<ArrayBuffer> {
   const response = kind === "response";
   const control = response ? [integer(200)] : ["GET","https","example.test","/get"].map(string);
+  if (indeterminate) return concat([integer(response ? 3 : 2), ...control,
+    ...(response ? [string("content-type"),string("text/plain")] : []),integer(0),
+    ...(response ? [string("he"),string("llo")] : []),integer(0),integer(0)]);
   return concat([integer(response ? 1 : 0), ...control,
     fieldSection(response ? [["content-type","text/plain"]] : []),
     field(response ? encoder.encode("hello") : new Uint8Array()), fieldSection([])]);
@@ -56,32 +59,46 @@ class Reader {
     return Number(n);
   }
   field() { return this.take(this.integer()); }
-  ascii() {
-    const bytes = this.field();
+  ascii(bytes = this.field()) {
     if (bytes.some(byte => byte < 32 || byte > 126)) throw Error("Only printable ASCII fields are supported");
     if (bytes.length > 8192) throw Error("Field exceeds 8 KiB");
     return String.fromCharCode(...bytes);
   }
-  fields(): Fields {
+  fields(indeterminate = false): Fields {
     if (!this.remaining) return [];
-    const reader = new Reader(this.field());
+    const reader = indeterminate ? this : new Reader(this.field());
     const fields: Fields = [];
-    while (reader.remaining) {
-      const name = reader.ascii(), value = reader.ascii();
+    while (indeterminate || reader.remaining) {
+      const nameBytes = reader.field();
+      if (indeterminate && !nameBytes.length) break;
+      const name = reader.ascii(nameBytes), value = reader.ascii();
       if (!/^[!#$%&'*+.^_\x60|~0-9a-z-]+$/.test(name) || fields.length >= 128) throw Error("Invalid or excessive fields");
       fields.push([name,value]);
     }
     return fields;
+  }
+  content(indeterminate: boolean): Uint8Array {
+    if (!this.remaining) return new Uint8Array();
+    if (!indeterminate) return this.field();
+    const chunks: Uint8Array[] = [];
+    for (;;) {
+      const chunk = this.field();
+      if (!chunk.length) return concat(chunks);
+      if (chunks.length >= 4096) throw Error("Too many content chunks");
+      chunks.push(chunk);
+    }
   }
 }
 export function decodeBhttp(bytes: Uint8Array) {
   if (bytes.length > MAX_BYTES) throw Error("Message exceeds 1 MiB");
   const reader = new Reader(bytes);
   const framing = reader.integer();
-  if (framing !== 0 && framing !== 1) throw Error("Only known-length framing is supported");
+  if (framing < 0 || framing > 3) throw Error("Invalid framing indicator");
+  const indeterminate = framing >= 2;
+  const request = framing % 2 === 0;
   const informational: { status: number; headers: Fields }[] = [];
   let control: Record<string, string | number>;
-  if (framing === 0) {
+  if (request) {
     const method = reader.ascii(), scheme = reader.ascii(), authority = reader.ascii(), path = reader.ascii();
     if (!/^[A-Za-z!#$%&'*+.^_\x60|~0-9-]+$/.test(method) || !/^[a-z][a-z0-9+.-]*$/.test(scheme) || !path) throw Error("Invalid request control data");
     control = { method, scheme, authority, path };
@@ -89,16 +106,16 @@ export function decodeBhttp(bytes: Uint8Array) {
     let status = reader.integer();
     while (status >= 100 && status < 200) {
       if (informational.length >= 16) throw Error("Too many informational responses");
-      informational.push({ status, headers: reader.fields() });
+      informational.push({ status, headers: reader.fields(indeterminate) });
       status = reader.integer();
     }
     if (status < 200 || status > 599) throw Error("Invalid final status");
     control = { status };
   }
-  const headers = reader.fields();
-  const content = reader.remaining ? reader.field() : new Uint8Array();
-  const trailers = reader.fields();
+  const headers = reader.fields(indeterminate);
+  const content = reader.content(indeterminate);
+  const trailers = reader.fields(indeterminate);
   const padding = reader.take(reader.remaining);
   if (padding.some(byte => byte !== 0)) throw Error("Nonzero padding");
-  return { kind: framing === 0 ? "request" : "response", control, informational, headers, contentBase64: base64(content), trailers, padding: padding.length };
+  return { kind: request ? "request" : "response", control, informational, headers, contentBase64: base64(content), trailers, padding: padding.length };
 }
