@@ -9,7 +9,7 @@ const yes = (): Bare => ({type:"boolean",value:true});
 class Parser {
   private pos = 0;
   constructor(private readonly input: string) {
-    if (input.length > 8192 || /[^\x09\x20-\x7e]/.test(input)) throw Error("Field must be ASCII, at most 8192 characters");
+    if (input.length > 8192 || [...input].some(char => char !== "\t" && (char.charCodeAt(0) < 32 || char.charCodeAt(0) > 126))) throw Error("Field must be ASCII, at most 8192 characters");
   }
   private peek() { return this.input[this.pos] ?? ""; }
   private take() { return this.input[this.pos++] ?? ""; }
