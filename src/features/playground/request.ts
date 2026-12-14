@@ -1,20 +1,20 @@
-import { onDestroy } from "svelte";
+import { createSignal, onSettled } from "solid-js";
 import { buildRequest, type RequestConfig } from "./build-request";
-import { getI18n } from "../../i18n/context.svelte";
+import { getI18n } from "../../i18n/context";
 import type { Result, Timeline } from "./types";
 import { isUnexpectedHtmlResponse } from "./response-content";
 import { captureRequest, type CapturedRequest } from "./request-exchange";
 
 export function createRequest(config: () => RequestConfig) {
   const { t, formatNumber } = getI18n();
-  let result = $state.raw<Result | null>(null);
-  const setResult = (next: Result | null) => { if (result?.imageUrl && result.imageUrl !== next?.imageUrl) URL.revokeObjectURL(result.imageUrl); result = next; };
-  let sentRequest = $state.raw<CapturedRequest | null>(null);
-  let errorMessage = $state("");
-  const setErrorMessage = (next: string) => { errorMessage = next; };
-  let loading = $state(false);
+  const [result, writeResult] = createSignal<Result | null>(null);
+  let activeImageUrl: string | undefined;
+  const setResult = (next: Result | null) => { if (activeImageUrl && activeImageUrl !== next?.imageUrl) URL.revokeObjectURL(activeImageUrl); activeImageUrl = next?.imageUrl; writeResult(next); };
+  const [sentRequest, setSentRequest] = createSignal<CapturedRequest | null>(null);
+  const [errorMessage, setErrorMessage] = createSignal("");
+  const [loading, setLoading] = createSignal(false);
   let controllerRef: AbortController | null = null;
-  onDestroy(() => { controllerRef?.abort(); controllerRef = null; if (result?.imageUrl) URL.revokeObjectURL(result.imageUrl); });
+  onSettled(() => () => { controllerRef?.abort(); controllerRef = null; if (activeImageUrl) URL.revokeObjectURL(activeImageUrl); });
 
   const makeRequest = () => buildRequest(config(), window.location.origin, t);
 
@@ -27,9 +27,9 @@ export function createRequest(config: () => RequestConfig) {
     controllerRef?.abort();
     const controller = new AbortController();
     controllerRef = controller;
-    loading = true;
+    setLoading(true);
     setResult(null);
-    sentRequest = captureRequest(input.url, method, input.requestHeaders, input.payload);
+    setSentRequest(captureRequest(input.url, method, input.requestHeaders, input.payload));
     onResponseStart();
     const start = performance.now();
     try {
@@ -90,7 +90,7 @@ export function createRequest(config: () => RequestConfig) {
     } catch (error) {
       if (!controller.signal.aborted && controllerRef === controller) setErrorMessage(error instanceof Error ? error.message : t("errorFailed"));
     } finally {
-      if (controllerRef === controller) { loading = false; controllerRef = null; }
+      if (controllerRef === controller) { setLoading(false); controllerRef = null; }
     }
   };
 
@@ -98,11 +98,11 @@ export function createRequest(config: () => RequestConfig) {
   const resetRequest = () => {
     controllerRef?.abort();
     controllerRef = null;
-    loading = false;
+    setLoading(false);
     setResult(null);
-    sentRequest = null;
+    setSentRequest(null);
     setErrorMessage("");
   };
 
-  return { get result() { return result; }, get sentRequest() { return sentRequest; }, get errorMessage() { return errorMessage; }, get loading() { return loading; }, setErrorMessage, makeRequest, sendRequest, cancelRequest, resetRequest };
+  return { get result() { return result(); }, get sentRequest() { return sentRequest(); }, get errorMessage() { return errorMessage(); }, get loading() { return loading(); }, setErrorMessage, makeRequest, sendRequest, cancelRequest, resetRequest };
 }

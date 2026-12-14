@@ -1,6 +1,6 @@
 import type { Endpoint } from "../../../shared/endpoints";
 import type { MessageKey } from "../../i18n/schema";
-import type { getI18n } from "../../i18n/context.svelte";
+import type { getI18n } from "../../i18n/context";
 
 const groupKeys: Record<Endpoint["group"], { title: MessageKey; description: MessageKey }> = {
   "HTTP Methods": { title: "groupMethods", description: "descriptionMethods" },

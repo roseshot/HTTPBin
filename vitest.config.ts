@@ -1,8 +1,8 @@
 import { defineConfig } from "vitest/config";
-import { svelte } from "@sveltejs/vite-plugin-svelte";
+import solid from "@solidjs/vite-plugin";
 import { fileURLToPath, URL } from "node:url";
 export default defineConfig({
-  plugins: [svelte()],
+  plugins: [solid()],
   resolve: { conditions: ["browser"], alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
-  test: { environment: "happy-dom", include: ["tests/**/*.browser.ts"] }
+  test: { environment: "happy-dom", include: ["tests/**/*.browser.ts", "tests/**/*.browser.tsx"] }
 });

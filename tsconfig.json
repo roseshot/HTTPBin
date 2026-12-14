@@ -22,24 +22,25 @@
     "resolveJsonModule": true,
     "types": [
       "bun",
-      "vite/client",
-      "svelte"
+      "vite/client"
     ],
     "paths": {
       "@/*": [
         "./src/*"
       ]
-    }
+    },
+    "jsx": "preserve",
+    "jsxImportSource": "@solidjs/web"
   },
   "include": [
     "src",
     "worker",
     "shared",
     "vite.config.ts",
-    "src/**/*.svelte",
     "tests",
     "build",
-    "vitest.config.ts"
+    "vitest.config.ts",
+    "cloudflare.config.ts"
   ],
   "exclude": [
     "node_modules",
