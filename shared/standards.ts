@@ -9,11 +9,18 @@ export interface StandardCoverage {
 }
 
 export const standards: StandardCoverage[] = [
+  {"rfc":9052,"title":"CBOR Object Signing and Encryption: Structures and Process","level":"subset","implemented":"Tagged COSE_Sign1, protected algorithm, embedded payload and signature structure.","missing":"Fixed profile only; no detached payload, external AAD, other COSE structures or identity verification."},
+  {"rfc":9864,"title":"Fully-Specified Algorithms for JOSE and COSE","level":"subset","implemented":"COSE Ed25519 algorithm identifier -19 with actual signing and verification.","missing":"Other fully specified algorithms and JOSE profiles not implemented."},
+  {"rfc":7516,"title":"JSON Web Encryption","level":"subset","implemented":"Compact dir/A256GCM with random 96-bit IV and authenticated protected header.","missing":"Public test key, no real confidentiality, key management, other algorithms or general JOSE headers."},
+  {"rfc":7638,"title":"JSON Web Key Thumbprint","level":"subset","implemented":"SHA-256 over required canonical RSA, EC and OKP public members.","missing":"No symmetric/private input, other hash functions or cryptographic key validity checks."},
+  {"rfc":9278,"title":"JWK Thumbprint URI","level":"subset","implemented":"SHA-256 thumbprint URN.","missing":"No other registered hash algorithms or ownership verification."},
+  {"rfc":8742,"title":"CBOR Sequences","level":"subset","implemented":"Concatenated JSON-compatible CBOR item stream and bounded sequence decoder.","missing":"No general CBOR streaming decoder, tags or byte strings."},
+  {"rfc":8037,"title":"CFRG Elliptic Curve Algorithms for JOSE","level":"subset","implemented":"OKP public JWK member handling for thumbprint computation.","missing":"No JOSE EdDSA or ECDH key agreement implementation."},
   {"rfc":8949,"title":"Concise Binary Object Representation","level":"subset","implemented":"Definite-length JSON-compatible encoding and decoding, finite floats and text-key maps.","missing":"No tags, byte strings, non-string map keys, indefinite lengths or deterministic encoding claim."},
   {"rfc":8785,"title":"JSON Canonicalization Scheme","level":"subset","implemented":"Duplicate detection, valid Unicode, UTF-16 key sorting and ECMAScript serialization.","missing":"Bounded JSON input; numbers use IEEE 754 binary64."},
   {"rfc":7515,"title":"JSON Web Signature","level":"subset","implemented":"Fixed compact HS256 profile with actual verification.","missing":"Public test key; no arbitrary JOSE headers, detached content or identity verification."},
-  {"rfc":7518,"title":"JSON Web Algorithms","level":"subset","implemented":"HS256 with a 264-bit public test key.","missing":"Other JOSE algorithms not implemented."},
-  {"rfc":6570,"title":"URI Template","level":"subset","implemented":"Eight operators with string scalars and prefix modifiers.","missing":"No composite/explode expansion or general template validation."},
+  {"rfc":7518,"title":"JSON Web Algorithms","level":"subset","implemented":"HS256 with a 264-bit public test key and A256GCM with a 256-bit public test key.","missing":"Other JOSE algorithms not implemented."},
+  {"rfc":6570,"title":"URI Template","level":"subset","implemented":"Eight operators with string scalars, lists and associative maps, prefix and explode modifiers.","missing":"String members only; no general template literal validation or complete interoperability suite."},
   {"rfc":4648,"title":"Base-N Encodings","level":"subset","implemented":"Canonical padded Base32 and unpadded base64url encoding/decoding.","missing":"Limited encoding profiles; no generic base alphabet configuration."},
   { rfc: 7464, title: "JSON Text Sequences", level: "subset", implemented: "RS/LF framed UTF-8 JSON streams and strict encoder-format parser with recovery.", missing: "Parser buffers up to 1 MiB and requires LF on every record; no general streaming parser." },
   {"rfc":9532,"title":"HTTP Proxy-Status Parameter for Next-Hop Aliases","level":"demonstration","implemented":"Synthetic chain, empty chain and percent-encoded special characters.","missing":"No DNS resolution or proxy telemetry."},

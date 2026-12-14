@@ -134,7 +134,7 @@ export function encodeCbor(value:unknown): Uint8Array<ArrayBuffer> {
   }
   write(value,0);return concat(parts);
 }
-export function decodeCbor(bytes:Uint8Array):unknown {
+function decodeCborValues(bytes:Uint8Array,sequence:boolean):unknown[] {
   let pos=0;
   const take=(n:number)=>{
     if(!Number.isSafeInteger(n)||n<0||n>bytes.length-pos) throw Error("Truncated CBOR");
@@ -179,12 +179,22 @@ export function decodeCbor(bytes:Uint8Array):unknown {
     }
     throw Error("Unsupported CBOR");
   }
-  const result=read(0);
-  if(pos!==bytes.length) throw Error("Trailing CBOR data");
-  return result;
+  if(!sequence) {
+    const result=read(0);
+    if(pos!==bytes.length) throw Error("Trailing CBOR data");
+    return [result];
+  }
+  const records:unknown[]=[];
+  while(pos<bytes.length) {
+    if(records.length>=100) throw Error("Too many CBOR sequence items");
+    records.push(read(0));
+  }
+  return records;
 }
+export function decodeCbor(bytes:Uint8Array):unknown {return decodeCborValues(bytes,false)[0];}
+export function decodeCborSequence(bytes:Uint8Array):unknown[] {return decodeCborValues(bytes,true);}
 
-// RFC 6570 scalar expansion profile: eight operators, optional prefix.
+// RFC 6570 string scalar/list/map expansion profile with prefix and explode.
 const operators:Record<string,[string,string,boolean,string,boolean]>={
   "":["",",",false,"",false],"+":["",",",false,"",true],"#":["#",",",false,"",true],
   ".":[".",".",false,"",false],"/":["/","/",false,"",false],";":[";",";",true,"",false],
@@ -208,17 +218,45 @@ export function expandTemplate(input:unknown):string {
     const expression=match[1]!,op=Object.hasOwn(operators,expression[0]!)?expression[0]!:"";
     const [prefix,sep,named,empty,reserved]=operators[op]!;
     const parts:string[]=[];
+    let partLength=0;
+    function addPart(part:string) {
+      partLength+=part.length+(parts.length?sep.length:0);
+      if(output.length+prefix.length+partLength>65536||parts.length>=65536) throw Error("Expansion too long");
+      parts.push(part);
+    }
     for(const spec of expression.slice(op.length).split(",")) {
-      const variable=/^((?:[A-Za-z0-9_]|%[0-9A-Fa-f]{2})+(?:\.(?:[A-Za-z0-9_]|%[0-9A-Fa-f]{2})+)*)(?::([1-9]\d{0,3}))?$/.exec(spec);
+      const variable=/^((?:[A-Za-z0-9_]|%[0-9A-Fa-f]{2})+(?:\.(?:[A-Za-z0-9_]|%[0-9A-Fa-f]{2})+)*)(?::([1-9]\d{0,3})|(\*))?$/.exec(spec);
       if(!variable) throw Error("Unsupported variable syntax");
       const name=variable[1]!;
       if(!Object.hasOwn(vars,name)||vars[name]===null) continue;
       const value=vars[name];
-      if(typeof value!=="string") throw Error("Only string scalar variables supported");
-      const text=variable[2]?Array.from(value).slice(0,Number(variable[2])).join(""):value;
-      // Preserve already percent-encoded octets for reserved expansion.
-      const encoded=reserved?text.split(/(%[0-9a-fA-F]{2})/).map(part=>/^%[0-9a-fA-F]{2}$/.test(part)?part:uriEncode(part,true)).join(""):uriEncode(text);
-      parts.push(named?name+(encoded?"="+encoded:empty):encoded);
+      const encode=(text:string)=>{
+        if(text.length>65536) throw Error("Variable too long");
+        return reserved?text.split(/(%[0-9a-fA-F]{2})/).map(part=>/^%[0-9a-fA-F]{2}$/.test(part)?part:uriEncode(part,true)).join(""):uriEncode(text);
+      };
+      const namedPart=(key:string,text:string)=>key+(text?"="+text:empty);
+      if(typeof value==="string") {
+        const text=variable[2]?Array.from(value).slice(0,Number(variable[2])).join(""):value;
+        const encoded=encode(text);
+        addPart(named?namedPart(name,encoded):encoded);
+      } else {
+        if(variable[2]) throw Error("Prefix modifier requires a scalar");
+        const explode=variable[3]==="*";
+        if(Array.isArray(value)) {
+          if(!value.length) continue;
+          if(value.length>4096) throw Error("Too many list members");
+          const items=value.map(item=>{if(typeof item!=="string") throw Error("Expected string list");return encode(item);});
+          if(explode) {for(const item of items) addPart(named?namedPart(name,item):item);}
+          else {const text=items.join(",");addPart(named?namedPart(name,text):text);}
+        } else {
+          const entries=Object.entries(object(value));
+          if(!entries.length) continue;
+          if(entries.length>4096) throw Error("Too many map members");
+          const encoded=entries.map(([key,item])=>{if(typeof item!=="string") throw Error("Expected string map");return [encode(key),encode(item)] as const;});
+          if(explode) {for(const [key,item] of encoded) addPart(named?namedPart(key,item):key+"="+item);}
+          else {const text=encoded.flat().join(",");addPart(named?namedPart(name,text):text);}
+        }
+      }
     }
     if(parts.length) output+=prefix+parts.join(sep);
     pos=match.index!+match[0].length;

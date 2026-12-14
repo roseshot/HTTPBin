@@ -71,8 +71,15 @@ The service exposes focused test fixtures for recently standardized behavior:
 | RFC 8949 | `POST /cbor/encode`, `POST /cbor/decode` | Definite-length JSON-compatible CBOR; text-key maps, safe integers and finite floats. No tags, byte strings or deterministic encoding claim. |
 | RFC 8785 | `POST /json/canonicalize` | Exact canonical UTF-8 JSON, duplicate-name rejection, UTF-16 key sorting and IEEE 754 numbers. |
 | RFC 7515 / 7518 | `POST /jws/sign`, `POST /jws/verify` | Compact HS256, fixed protected header and public 33-byte ASCII test key `httpbin-public-jws-test-key-00000`; not authentication. |
-| RFC 6570 | `POST /uri-template/expand` | Scalar string variables, all eight operators and prefix modifiers; no explode or composite expansion. Returns text in JSON, never fetches the result. |
+| RFC 6570 | `POST /uri-template/expand` | String scalars, lists and maps, all eight operators, prefix and explode modifiers. Returns text in JSON, never fetches the result. |
 | RFC 4648 | `POST /encoding/base32`, `POST /encoding/base64url` | Canonical padded Base32 and unpadded base64url. Raw bytes in encode mode, encoded text in decode mode. |
+
+| RFC 7516 / 7518 | `POST /jwe/encrypt`, `POST /jwe/decrypt` | Compact dir/A256GCM, random 96-bit IV and 128-bit tag, public test key consisting of bytes 0 through 31. Never submit confidential data. |
+| RFC 7638 / 8037 | `POST /jwk/thumbprint` | SHA-256 over required canonical public RSA, EC and OKP members; rejects private and symmetric keys. No cryptographic key validity or ownership checks. |
+| RFC 9278 | `POST /jwk/thumbprint-uri` | SHA-256 URN for the public JWK. |
+| RFC 8742 | `GET /stream/cbor-seq/{n}`, `POST /cbor-seq/parse` | Concatenated CBOR items using the existing bounded JSON-compatible CBOR profile. Decoder accepts at most 100 items and rejects a truncated final item. |
+
+| RFC 9052 / 9864 | `POST /cose/sign`, `POST /cose/verify` | Tagged COSE Sign1 with Ed25519 (-19), fixed protected algorithm, empty unprotected map, embedded payload, empty external AAD. Public test key; no real identity verification. Binary or Base64 output. |
 
 The OpenAPI description uses **OpenAPI 3.2.1**, which can express `QUERY`. The Swagger 2.0 compatibility output omits `QUERY` because Swagger 2.0 does not define this method. Support for the QUERY method at the browser and edge may vary; direct HTTP client tests are recommended.
 

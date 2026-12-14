@@ -4,7 +4,7 @@ import { getI18n } from "../../i18n/context";
 import type { PlaygroundModel } from "./playground";
 import type { ResponseTab } from "./types";
 import { jsonCellText, parseJsonTable } from "./json-table";
-function contentKind(type: string) { if(type.includes("json"))return "JSON"; if(type.startsWith("image/"))return "IMAGE"; if(type.includes("text/")||type.includes("xml")||type.startsWith("application/linkset"))return "TEXT"; return "BINARY"; }
+function contentKind(type: string) { if(type.startsWith("application/json-seq")||type.startsWith("application/jose"))return "TEXT"; if(type.includes("json"))return "JSON"; if(type.startsWith("image/"))return "IMAGE"; if(type.includes("text/")||type.includes("xml")||type.startsWith("application/linkset"))return "TEXT"; return "BINARY"; }
 export default function ResponseViewer(props: { model: PlaygroundModel }) {
   const { t, formatNumber } = getI18n();
   const { draft, request, update } = props.model;

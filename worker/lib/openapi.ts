@@ -274,6 +274,13 @@ export function openApi(origin: string) {
     sequence.responses={"200":{description:"Records and error indices",content:{"application/json":{schema:{type:"object"}}}},"400":{description:"Invalid sequence prefix"},"413":{description:"Content or record limit exceeded"},"415":{description:"Unsupported media type"}};
   }
   const codecs=[
+    {path:"/cose/sign",request:["application/octet-stream","text/plain"],response:["application/cose; cose-type=cose-sign1","text/plain"]},
+    {path:"/cose/verify",request:["application/cose","text/plain"],response:["application/json"]},
+    {path:"/jwe/encrypt",request:["application/octet-stream","text/plain"],response:["application/jose"]},
+    {path:"/jwe/decrypt",request:["application/jose","text/plain"],response:["application/octet-stream"]},
+    {path:"/jwk/thumbprint",request:["application/json"],response:["application/json"]},
+    {path:"/jwk/thumbprint-uri",request:["application/json"],response:["application/json"]},
+    {path:"/cbor-seq/parse",request:["application/cbor-seq","text/plain"],response:["application/json"]},
     {path:"/cbor/encode",request:["application/json"],response:["application/cbor"]},
     {path:"/cbor/decode",request:["application/cbor","text/plain"],response:["application/json"]},
     {path:"/json/canonicalize",request:["application/json"],response:["application/json"]},
@@ -287,7 +294,11 @@ export function openApi(origin: string) {
     if(!entry) continue;
     const content=(media:string[])=>Object.fromEntries(media.map(type=>[type,type==="application/json"?{schema:{}}:type==="text/plain"||type==="application/jose"?{schema:{type:"string"}}:binary]));
     entry.requestBody={required:true,content:content(fixture.request)};
-    entry.responses={"200":{description:"Codec result",content:content(fixture.response)},"400":{description:"Invalid input"},"413":{description:"Input too large"},"415":{description:"Unsupported media type"},...(fixture.path==="/jws/verify"?{"422":{description:"Signature mismatch"}}:{})};
+    entry.responses={"200":{description:"Codec result",content:content(fixture.response)},"400":{description:"Invalid input"},"413":{description:"Input too large"},"415":{description:"Unsupported media type"},...((fixture.path==="/jws/verify"||fixture.path==="/jwe/decrypt"||fixture.path==="/cose/verify")?{"422":{description:"Signature or authentication tag mismatch"}}:{})};
+  }
+  for(const method of ["get","head"]) {
+    const entry=paths["/stream/cbor-seq/{n}"]?.[method] as Record<string,unknown> | undefined;
+    if(entry) entry.responses={"200":{description:"CBOR Sequence",...(method==="head"?{}:{content:{"application/cbor-seq":binary}})},"400":{description:"Invalid count or delay"}};
   }
   return {
     openapi: "3.2.1",

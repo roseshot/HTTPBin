@@ -42,6 +42,18 @@ export function endpointRequestDefaults(endpoint: Endpoint): EndpointRequestDefa
     bodyMode = "text";
     body = DIGEST_BODY;
     headers.push({ key: "Content-Digest", value: DIGEST_HEADER });
+  } else if (endpoint.path === "/cose/sign") {
+    bodyMode="text"; body="hello";
+  } else if (endpoint.path === "/cose/verify") {
+    bodyMode="text"; body="0oRDoQEyoEVoZWxsb1hAIgc1FQDQVtONUpidysloSr5qdFJmYvkD4NBe0bFg3ngHQF7YkwU54XzScPIgpModFDHxuSm4zYPN8mkfzwODDA==";
+  } else if (endpoint.path === "/jwe/encrypt") {
+    bodyMode="text"; body="hello";
+  } else if (endpoint.path === "/jwe/decrypt") {
+    bodyMode="text"; body="eyJhbGciOiJkaXIiLCJlbmMiOiJBMjU2R0NNIiwia2lkIjoiaHR0cGJpbi1qd2UtZGVtbyJ9..AAECAwQFBgcICQoL.L2e6d6o.yqpz3V3PEhkhrezLROZpPA";
+  } else if (endpoint.path.startsWith("/jwk/thumbprint")) {
+    body=JSON.stringify({"kty":"OKP","crv":"Ed25519","x":"A6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg"},null,2);
+  } else if (endpoint.path === "/cbor-seq/parse") {
+    bodyMode="text"; body="AQJjZm9v9g==";
   } else if (endpoint.path === "/cbor/decode") {
     bodyMode="text"; body="oWFhAQ==";
   } else if (endpoint.path === "/uri-template/expand") {

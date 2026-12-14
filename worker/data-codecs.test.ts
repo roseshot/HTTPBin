@@ -69,6 +69,6 @@ describe("RFC 6570 scalar URI templates",()=>{
   test("expands RFC examples, prefixes, missing values and reserved characters",()=>{
     const variables={var:"value",hello:"Hello World!",path:"/foo/bar",empty:"",unicode:"😀x"};
     for(const [template,result] of [["{var}","value"],["{hello}","Hello%20World%21"],["{+path}/here","/foo/bar/here"],["{#path}","#/foo/bar"],["X{.var}","X.value"],["{/var,missing}","/value"],["{;empty}",";empty"],["{?var,empty}","?var=value&empty="],["{&var}","&var=value"],["{unicode:1}","%F0%9F%98%80"]] as const) expect(expandTemplate({template,variables})).toBe(result);
-    expect(()=>expandTemplate({template:"{x*}",variables:{x:["a"]}})).toThrow();
+    expect(expandTemplate({template:"{x*}",variables:{x:["a"]}})).toBe("a");
   });
 });
