@@ -69,8 +69,8 @@ export const standards: StandardCoverage[] = [
     rfc: 9530,
     title: "HTTP Digest Fields",
     level: "subset",
-    implemented: "SHA-256 and SHA-512 Content-Digest and Repr-Digest fixtures, plus request-content verification.",
-    missing: "No trailer digests, digest negotiation with Want-Content-Digest, or signature-based authentication.",
+    implemented: "SHA-256 and SHA-512 Content-Digest and Repr-Digest fixtures, plus request-content verification and independent integer-weight digest negotiation.",
+    missing: "No trailer digests, general structured-field preference parser, or signature-based authentication.",
   },
   {
     rfc: 9651,
@@ -156,6 +156,11 @@ export const standards: StandardCoverage[] = [
     implemented: "Synthetic intermediary success, DNS and connection error fields.",
     missing: "No proxy forwarding or real intermediary error instrumentation.",
   },
+  { rfc: 9213, title: "Targeted HTTP Cache Control", level: "demonstration", implemented: "Independent browser, shared-cache and CDN freshness directives.", missing: "No guarantee that intermediary caches retain or honor these fields." },
+  { rfc: 9218, title: "Extensible Prioritization Scheme for HTTP", level: "demonstration", implemented: "Origin Priority response field with urgency and incremental parameters.", missing: "No HTTP/2 or HTTP/3 transport scheduler control." },
+  { rfc: 9264, title: "Linkset", level: "subset", implemented: "Equivalent application/linkset and application/linkset+json pagination representations.", missing: "No general-purpose Linkset parser or external link graph." },
+  { rfc: 7396, title: "JSON Merge Patch", level: "subset", implemented: "Bounded recursive merge, member deletion, scalar and array replacement.", missing: "Stateless sample target only; no persistent resource updates." },
+  { rfc: 5789, title: "PATCH Method for HTTP", level: "demonstration", implemented: "PATCH with Accept-Patch discovery and media-type validation.", missing: "No persistent writes or cross-request concurrency control." },
   {
     rfc: 9112,
     title: "HTTP/1.1 Message Syntax",

@@ -42,6 +42,8 @@ export function endpointRequestDefaults(endpoint: Endpoint): EndpointRequestDefa
     bodyMode = "text";
     body = DIGEST_BODY;
     headers.push({ key: "Content-Digest", value: DIGEST_HEADER });
+  } else if (endpoint.path === "/patch/merge") {
+    body = JSON.stringify({ title: "Updated", author: { active: null }, obsolete: null }, null, 2);
   } else if (endpoint.path === "/prefer") {
     bodyMode = "none";
     headers.push({ key: "Prefer", value: "return=minimal" });

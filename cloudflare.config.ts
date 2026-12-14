@@ -20,6 +20,8 @@ export default defineConfig({
         "/post",
         "/put",
         "/patch",
+        "/patch/merge",
+        "/priority",
         "/delete",
         "/anything",
         "/anything/*",

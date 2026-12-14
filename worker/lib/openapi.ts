@@ -151,6 +151,43 @@ export function openApi(origin: string) {
     }
   }
 
+  const extensionSpecs = [
+    { path: "/digest/negotiate", headers: ["Content-Digest", "Repr-Digest", "Vary"], media: ["text/plain"] },
+    { path: "/cache/targeted", headers: ["Cache-Control", "CDN-Cache-Control"], media: ["application/json"] },
+    { path: "/priority", headers: ["Priority"], media: ["application/json"] },
+    { path: "/links/linkset", headers: [], media: ["application/linkset+json", "application/linkset"] },
+    { path: "/patch/merge", headers: ["Accept-Patch"], media: ["application/json"] },
+  ];
+  for (const fixture of extensionSpecs) {
+    const methods = paths[fixture.path];
+    if (!methods) continue;
+    for (const method of ["get", "head", "patch"]) {
+      const entry = methods[method] as Record<string, unknown> | undefined;
+      if (!entry) continue;
+      const headers = Object.fromEntries(fixture.headers.map(name => [name, { schema: { type: "string" } }]));
+      const content = Object.fromEntries(fixture.media.map(media => [media, { schema: media === "application/json" ? {} : { type: media.endsWith("+json") ? "object" : "string" } }]));
+      entry.responses = {
+        "200": { description: "Fixture response", headers, ...(method === "head" ? {} : { content }) },
+        "400": { description: "Invalid input" },
+        "405": { description: "Method not allowed", headers: { Allow: { schema: { type: "string" } } } },
+        ...(method === "patch" ? {
+          "413": { description: "Content too large" },
+          "415": { description: "Unsupported media type", headers },
+          "422": { description: "Nesting limit exceeded" },
+        } : {}),
+      };
+      if (method === "patch") {
+        entry.requestBody = { required: true, content: { "application/merge-patch+json": { schema: {} } } };
+        entry.parameters = [];
+      }
+    }
+    if (fixture.path === "/patch/merge") {
+      const options = methods.options as Record<string, unknown>;
+      options.parameters = [];
+      options.responses = { "204": { description: "Supported methods and patch media type", headers: { Allow: { schema: { type: "string" } }, "Accept-Patch": { schema: { type: "string" } } } } };
+    }
+  }
+
   return {
     openapi: "3.2.1",
     info: {

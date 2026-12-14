@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import { endpoints, type Endpoint } from "../../../shared/endpoints";
 import app from "../../../worker/index";
+import { buildRequest } from "./build-request";
+import { pair } from "./types";
 import { endpointRequestDefaults } from "./request-defaults";
 
 function sample(path: string) {
@@ -72,6 +74,15 @@ describe("Endpoint Playground defaults", () => {
     expect(bearerResponse.status).toBe(200);
 
     expect(sample("/digest-auth/{qop}/{user}/{passwd}").authType).toBe("none");
+  });
+
+  test("builds a runnable merge patch with its explicit JSON media type", async () => {
+    const defaults = sample("/patch/merge");
+    const request = buildRequest({ ...defaults, params: defaults.params.map(({key,value})=>pair(key,value)), headers: defaults.headers.map(({key,value})=>pair(key,value)), formRows: [], followRedirect: true }, "https://example.test", key=>key);
+    expect(request.requestHeaders.get("content-type")).toBe("application/merge-patch+json");
+    const response = await app.request(request.url, { method: defaults.method, headers: request.requestHeaders, body: request.payload });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ title: "Updated", author: { name: "demo" }, tags: ["http", "test"] });
   });
 
   test("prefills runnable RFC examples for Content-Digest and Prefer", async () => {

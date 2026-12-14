@@ -2,6 +2,8 @@ import { Hono } from "hono";
 import { endpoints } from "../shared/endpoints";
 import { error, escapeHtml } from "./lib/http";
 import { problem } from "./lib/protocol";
+import { mergePatchMediaType } from "./lib/merge-patch";
+import { registerExtensionRoutes } from "./routes/extensions";
 import { registerModernRoutes } from "./routes/modern";
 import { registerInspectionRoutes, registerResponseRoutes } from "./routes/inspection";
 import { registerAuthenticationRoutes } from "./routes/authentication";
@@ -42,9 +44,10 @@ function allowedMethods(path: string): string[] {
 app.options("/*", (c) => {
   const methods = allowedMethods(new URL(c.req.url).pathname);
   if (!methods.length) return error("Endpoint not found.", 404);
-  return new Response(null, { status: 204, headers: { "allow": methods.join(", "), "cache-control": "no-store" } });
+  return new Response(null, { status: 204, headers: { "allow": methods.join(", "), "cache-control": "no-store", ...(new URL(c.req.url).pathname === "/patch/merge" ? { "accept-patch": mergePatchMediaType } : {}) } });
 });
 
+registerExtensionRoutes(app);
 registerModernRoutes(app);
 registerInspectionRoutes(app);
 registerAuthenticationRoutes(app);

@@ -40,6 +40,12 @@ The service exposes focused test fixtures for recently standardized behavior:
 | RFC 9211 | `GET /cache/status` | Synthetic hit, miss and stale revalidation scenarios; no real cache telemetry. |
 | RFC 9209 | `GET /proxy/status` | Synthetic success, DNS failure, connection refusal and timeout; no outbound fetch. |
 
+| RFC 9530 | `GET /digest/negotiate` | Independent integer preference dictionaries (0-10), SHA-256/512, SHA-256 tie-break. Absent fields are omitted except default Content-Digest if both absent. Unsupported and zero-weight algorithms are omitted. No dictionary parameters accepted. |
+| RFC 9213 | `GET /cache/targeted` | Browser, shared-cache and CDN max-age directives; actual CDN behavior is outside this service. |
+| RFC 9218 | `GET /priority` | Origin Priority response field; no control of HTTP transport scheduling. |
+| RFC 9264 | `GET /links/linkset` | JSON and text Linkset formats, absolute anchor and bounded next/prev links. |
+| RFC 7396 / 5789 | `PATCH /patch/merge` | Applies a JSON Merge Patch to a fresh fixture document, no storage. Accept-Patch discovery on OPTIONS, 1 MiB input and 64-level nesting limit. |
+
 The OpenAPI description uses **OpenAPI 3.2.1**, which can express `QUERY`. The Swagger 2.0 compatibility output omits `QUERY` because Swagger 2.0 does not define this method. Support for the QUERY method at the browser and edge may vary; direct HTTP client tests are recommended.
 
 ## Resource behavior
@@ -58,6 +64,10 @@ The OpenAPI description uses **OpenAPI 3.2.1**, which can express `QUERY`. The S
 - `/range/{n}` supports single and multiple byte ranges, including suffixes and If-Range validation. Multiple satisfiable ranges produce `multipart/byteranges` (up to eight ranges, with an output cap); abusive ranges are ignored in favor of 200.
 - `/stream/{n}` emits `application/x-ndjson`. `/stream-bytes/{n}` and `/drip` demonstrate incremental delivery. Transfer coding, stream chunk boundaries observed by clients, and connection framing are controlled by the runtime.
 - Generated data is limited to 1 MiB, streams to 100 records, redirect chains to 20, and delays to 10 seconds. Oversized size parameters are rejected instead of silently truncated.
+
+### Merge patch fixture
+
+Each request starts with `{"title":"HTTPBin","author":{"name":"demo","active":true},"tags":["http","test"],"obsolete":true}`. Send `Content-Type: application/merge-patch+json` and a JSON patch, e.g. `{"title":"Updated","obsolete":null}`. Null members are removed, nested objects are merged, and arrays or scalars replace the target. The result is returned without persisting it.
 
 ## Authentication boundary
 
