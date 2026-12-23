@@ -49,7 +49,7 @@ bun run build
 - `shared/` contains endpoint metadata and RFC coverage shared by the API and interface.
 - Tests live beside their modules; `tests/` contains Vitest interaction tests. Keep editable state with its closest owner using Solid signals and stores, use memos for computed values, and reserve effects for external synchronization. Request construction stays framework-independent; lifecycle cleanup handles pending requests, object URLs and timers.
 
-Dependencies are pinned in `bun.lock`. CI runs frozen installation, Oxlint, strict TypeScript checks, Bun unit/API tests, Vitest component tests, and Vite builds.
+Dependencies are pinned in `bun.lock`. CI runs frozen installation, Oxlint, strict TypeScript checks, Bun unit/API tests, Vitest component tests, Vite builds, and a credential-free Cloudflare deployment dry-run.
 
 ## Deployment
 
@@ -60,6 +60,27 @@ bun run deploy
 ```
 
 The default `workers.dev` and preview URLs are disabled in `cloudflare.config.ts`.
+
+### Cloudflare Workers Builds (Git integration)
+
+For an existing Worker connected to this repository, open **Settings → Build** in the Cloudflare dashboard and use the following commands from the repository root:
+
+| Setting | Value |
+| --- | --- |
+| Build command | `bun run build` |
+| Deploy command | `bun run deploy:prebuilt` |
+
+The deploy command runs the project-pinned `cf deploy --prebuilt` against `.cloudflare/output/v1/` produced by the Vite build. Do not use `npx wrangler deploy`: Wrangler uses a different configuration format and refuses this Build Output. Changing the repository does not automatically update the commands stored in Workers Builds; save the settings and retry the failed build.
+
+Validate a build and deployment plan locally without uploading or requiring Cloudflare credentials:
+
+```sh
+bun install --frozen-lockfile
+bun run build
+bun run deploy:prebuilt --dry-run
+```
+
+See [Cloudflare Build settings](https://developers.cloudflare.com/workers/ci-cd/builds/configuration/) and [deploying prebuilt Build Output](https://developers.cloudflare.com/cf/projects/#deploy-a-prebuilt-build).
 
 ## Documentation
 

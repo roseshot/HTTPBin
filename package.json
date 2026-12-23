@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "test": "bun test && bun run test:browser",
     "typecheck": "tsc --noEmit",
-    "deploy": "bun run build && cf deploy --prebuilt",
+    "deploy": "bun run build && bun run deploy:prebuilt",
+    "deploy:prebuilt": "cf deploy --prebuilt",
     "lint": "oxlint --deny-warnings .",
     "test:browser": "vitest run --config vitest.config.ts"
   },
