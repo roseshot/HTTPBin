@@ -100,7 +100,7 @@ The service is intended for testing. Do not send real credentials or sensitive d
 
 Dependabot opens Bun and GitHub Actions dependency-update PRs on its configured weekly schedule. Every Dependabot PR is squash-merged after the `CI` pull-request workflow succeeds, regardless of update type or version (including major, minor, patch, and prerelease). No manual auto-merge opt-in is needed.
 
-The [Dependabot auto-merge workflow](.github/workflows/dependabot-auto-merge.yml) confirms the PR is authored by `dependabot[bot]` and that its current head SHA exactly matches the successful CI run before merging. Failed or cancelled CI cannot trigger a merge. Merge conflicts and enforced GitHub repository rules may still block merging.
+The [Dependabot auto-merge workflow](.github/workflows/dependabot-auto-merge.yml) confirms the PR is authored by `dependabot[bot]`, targets `main`, and still matches the successful CI head SHA. Updates are queued rather than competing to merge. If the tested base is stale or unavailable, read-only CI rechecks the exact merge commit against the current base before auto-merge. Failed or cancelled CI cannot trigger a merge. After each successful squash merge, the workflow explicitly dispatches CI on `main`. Merge conflicts, concurrent changes to the branch, and enforced GitHub repository rules may still block merging.
 
 ## License
 

@@ -1,25 +1,40 @@
 name: Dependabot auto-merge
 
-# The unprivileged PR CI runs first; this separate, trusted workflow merges only
-# the exact Dependabot commit that passed it. No version/type filters.
+# Only a successful PR CI can initiate auto-merge. Revalidate on the latest main
+# when the tested base is stale or unknown, without giving PR code write access.
 on:
   workflow_run:
     workflows: [CI]
     types: [completed]
 
-permissions:
-  contents: write
-  pull-requests: write
+permissions: {}
+cache-mode: none
+
+# Do not drop pending dependency updates when several PRs pass CI together.
+concurrency:
+  group: dependabot-auto-merge-main
+  cancel-in-progress: false
+  queue: max
 
 jobs:
-  merge:
-    name: Merge successful Dependabot updates
+  prepare:
+    name: Identify the tested Dependabot update
     if: >-
       github.event.workflow_run.event == 'pull_request' &&
       github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      number: ${{ steps.plan.outputs.number }}
+      head: ${{ steps.plan.outputs.head }}
+      base: ${{ steps.plan.outputs.base }}
+      retest: ${{ steps.plan.outputs.retest }}
+      merge_sha: ${{ steps.plan.outputs.merge_sha }}
     steps:
-      - name: Merge Dependabot PR at its tested SHA
+      - name: Resolve PR and tested merge base
+        id: plan
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -29,24 +44,159 @@ jobs:
         run: |
           set -euo pipefail
 
-          prs=$(jq -r '.[].number' <<< "$EVENT_PRS")
-          # GitHub may omit pull_requests from workflow_run for Dependabot.
+          prs=$(jq -r '(. // [])[].number' <<< "$EVENT_PRS")
+          # The event can omit PR metadata. A commit lookup identifies candidates,
+          # but cannot prove which base was tested, so that case requires retesting.
           if [[ -z "$prs" ]]; then
             prs=$(gh api "repos/$REPOSITORY/commits/$TESTED_SHA/pulls" --jq '.[].number')
           fi
 
-          while IFS= read -r number; do
-            [[ -n "$number" ]] || continue
-            pr=$(gh api "repos/$REPOSITORY/pulls/$number")
+          number=""
+          while IFS= read -r candidate; do
+            [[ "$candidate" =~ ^[0-9]+$ ]] || continue
+            pr=$(gh api "repos/$REPOSITORY/pulls/$candidate")
             if ! jq -e --arg repo "$REPOSITORY" --arg sha "$TESTED_SHA" '
               .user.login == "dependabot[bot]" and
-              .state == "open" and
-              .head.sha == $sha and
-              .head.repo.full_name == $repo
+              .state == "open" and .draft == false and
+              .head.sha == $sha and .head.repo.full_name == $repo and
+              .base.ref == "main" and .base.repo.full_name == $repo
             ' <<< "$pr" >/dev/null; then
               continue
             fi
 
-            gh api --method PUT "repos/$REPOSITORY/pulls/$number/merge" \
-              -f sha="$TESTED_SHA" -f merge_method=squash
+            if [[ -n "$number" && "$number" != "$candidate" ]]; then
+              echo "::error::More than one eligible PR matches the tested commit."
+              exit 1
+            fi
+            number="$candidate"
           done <<< "$prs"
+
+          if [[ -z "$number" ]]; then
+            echo "No open Dependabot PR matches this CI run."
+            exit 0
+          fi
+
+          base=$(gh api "repos/$REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+          tested_base=$(jq -r --argjson number "$number" --arg head "$TESTED_SHA" '
+            (. // [])[] | select(.number == $number and .head.sha == $head and .base.ref == "main") |
+            .base.sha // empty
+          ' <<< "$EVENT_PRS")
+
+          retest=false
+          merge_sha=""
+          if [[ "$tested_base" != "$base" ]]; then
+            retest=true
+            echo "PR #$number needs CI against main at $base."
+
+            # GitHub calculates mergeability asynchronously. Pin the immutable
+            # merge commit and confirm its exact parents before testing it.
+            for attempt in {1..10}; do
+              pr=$(gh api "repos/$REPOSITORY/pulls/$number")
+              if ! jq -e --arg head "$TESTED_SHA" --arg base "$base" '
+                .state == "open" and .head.sha == $head and .base.sha == $base
+              ' <<< "$pr" >/dev/null; then
+                echo "::warning::PR head or base changed; waiting for fresh CI."
+                exit 0
+              fi
+
+              if [[ "$(jq -r '.mergeable' <<< "$pr")" == false ]]; then
+                echo "::notice::PR #$number has merge conflicts."
+                exit 0
+              fi
+
+              candidate_sha=$(jq -r '.merge_commit_sha // empty' <<< "$pr")
+              if [[ "$(jq -r '.mergeable' <<< "$pr")" == true && "$candidate_sha" =~ ^[0-9a-f]{40}$ ]]; then
+                commit=$(gh api "repos/$REPOSITORY/git/commits/$candidate_sha")
+                if jq -e --arg base "$base" --arg head "$TESTED_SHA" '
+                  [.parents[].sha] == [$base, $head]
+                ' <<< "$commit" >/dev/null; then
+                  merge_sha="$candidate_sha"
+                  break
+                fi
+              fi
+              sleep 3
+            done
+
+            if [[ -z "$merge_sha" ]]; then
+              echo "::error::Could not resolve a merge commit with the expected parents."
+              exit 1
+            fi
+          fi
+
+          {
+            echo "number=$number"
+            echo "head=$TESTED_SHA"
+            echo "base=$base"
+            echo "retest=$retest"
+            echo "merge_sha=$merge_sha"
+          } >> "$GITHUB_OUTPUT"
+
+  revalidate:
+    name: Revalidate against current main
+    needs: prepare
+    if: needs.prepare.outputs.retest == 'true'
+    permissions:
+      contents: read
+      pull-requests: read
+    cache-mode: none
+    uses: ./.github/workflows/ci.yml
+    with:
+      checkout-sha: ${{ needs.prepare.outputs.merge_sha }}
+
+  merge:
+    name: Merge verified Dependabot update
+    needs: [prepare, revalidate]
+    if: >-
+      always() &&
+      needs.prepare.result == 'success' &&
+      needs.prepare.outputs.number != '' &&
+      (needs.revalidate.result == 'success' ||
+      (needs.prepare.outputs.retest == 'false' && needs.revalidate.result == 'skipped'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write
+    steps:
+      - name: Merge at the verified head and base
+        id: merge
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          PR_NUMBER: ${{ needs.prepare.outputs.number }}
+          TESTED_HEAD: ${{ needs.prepare.outputs.head }}
+          TESTED_BASE: ${{ needs.prepare.outputs.base }}
+        run: |
+          set -euo pipefail
+
+          pr=$(gh api "repos/$REPOSITORY/pulls/$PR_NUMBER")
+          if ! jq -e --arg repo "$REPOSITORY" --arg head "$TESTED_HEAD" --arg base "$TESTED_BASE" '
+            .user.login == "dependabot[bot]" and
+            .state == "open" and .draft == false and
+            .head.sha == $head and .head.repo.full_name == $repo and
+            .base.sha == $base and .base.ref == "main" and .base.repo.full_name == $repo
+          ' <<< "$pr" >/dev/null; then
+            echo "::warning::PR or base changed after verification; not merging."
+            exit 0
+          fi
+
+          base=$(gh api "repos/$REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+          if [[ "$base" != "$TESTED_BASE" ]]; then
+            echo "::warning::main changed after verification; not merging."
+            exit 0
+          fi
+
+          gh api --method PUT "repos/$REPOSITORY/pulls/$PR_NUMBER/merge" \
+            -f sha="$TESTED_HEAD" -f merge_method=squash |
+            jq -e '.merged == true'
+          echo "merged=true" >> "$GITHUB_OUTPUT"
+
+      # GITHUB_TOKEN merges do not trigger push workflows. Explicitly run CI
+      # on main; workflow_dispatch runs cannot recursively trigger a merge.
+      - name: Validate main after merge
+        if: steps.merge.outputs.merged == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: gh api --method POST "repos/$REPOSITORY/actions/workflows/ci.yml/dispatches" -f ref=main
