@@ -18,7 +18,13 @@ export function parseUuidVersion(value: string | undefined): UuidVersion | null 
 
 function formatUuid(bytes: Uint8Array): string {
   const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
-  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
+  return [
+    hex.slice(0, 8),
+    hex.slice(8, 12),
+    hex.slice(12, 16),
+    hex.slice(16, 20),
+    hex.slice(20),
+  ].join("-");
 }
 
 function putInteger(bytes: Uint8Array, start: number, length: number, value: bigint): void {
@@ -30,8 +36,11 @@ function putInteger(bytes: Uint8Array, start: number, length: number, value: big
 
 function nameBytes(namespace: string, name: string): Uint8Array {
   const identifier = namespaces[namespace.toLowerCase()] ?? namespace;
-  if (!uuidPattern.test(identifier)) throw new Error("Namespace must be dns, url, oid, x500, or a UUID.");
-  const prefix = Uint8Array.from(identifier.replace(/-/g, "").match(/.{2}/g)!, (hex) => Number.parseInt(hex, 16));
+  if (!uuidPattern.test(identifier))
+    throw new Error("Namespace must be dns, url, oid, x500, or a UUID.");
+  const prefix = Uint8Array.from(identifier.replace(/-/g, "").match(/.{2}/g)!, (hex) =>
+    Number.parseInt(hex, 16),
+  );
   const suffix = new TextEncoder().encode(name);
   if (suffix.byteLength > 4096) throw new Error("Name must not exceed 4096 UTF-8 bytes.");
   const input = new Uint8Array(16 + suffix.byteLength);
@@ -54,21 +63,36 @@ export function randomSubsecondTicks(
   return candidate % 10000;
 }
 
-export async function generateUuid(version: UuidVersion, namespace?: string, name?: string): Promise<string> {
+export async function generateUuid(
+  version: UuidVersion,
+  namespace?: string,
+  name?: string,
+): Promise<string> {
   if (version === 4) return crypto.randomUUID();
   const bytes = new Uint8Array(16);
 
-  if (version === 3 || version === 5 || (version === 8 && namespace !== undefined && name !== undefined)) {
-    if (namespace === undefined || name === undefined) throw new Error("A namespace and name are required.");
+  if (
+    version === 3 ||
+    version === 5 ||
+    (version === 8 && namespace !== undefined && name !== undefined)
+  ) {
+    if (namespace === undefined || name === undefined)
+      throw new Error("A namespace and name are required.");
     const input = nameBytes(namespace, name);
-    const digest = version === 3
-      ? Uint8Array.from(md5Hex(input).match(/.{2}/g)!, (hex) => Number.parseInt(hex, 16))
-      : new Uint8Array(await crypto.subtle.digest(version === 5 ? "SHA-1" : "SHA-256", new Uint8Array(input).buffer));
+    const digest =
+      version === 3
+        ? Uint8Array.from(md5Hex(input).match(/.{2}/g)!, (hex) => Number.parseInt(hex, 16))
+        : new Uint8Array(
+            await crypto.subtle.digest(
+              version === 5 ? "SHA-1" : "SHA-256",
+              new Uint8Array(input).buffer,
+            ),
+          );
     bytes.set(digest.subarray(0, 16));
   } else if (version === 1 || version === 6) {
     const random = crypto.getRandomValues(new Uint8Array(8));
-    const ticks = BigInt(Date.now()) * 10000n + 0x01b21dd213814000n +
-      BigInt(randomSubsecondTicks());
+    const ticks =
+      BigInt(Date.now()) * 10000n + 0x01b21dd213814000n + BigInt(randomSubsecondTicks());
     if (version === 1) {
       putInteger(bytes, 0, 4, ticks & 0xffffffffn);
       putInteger(bytes, 4, 2, (ticks >> 32n) & 0xffffn);

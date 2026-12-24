@@ -2,14 +2,14 @@ import { defineConfig, defineWorker } from "cf/config";
 
 export default defineConfig({
   worker: defineWorker({
-    "name": "httpbin",
-    "entrypoint": "./worker/index.ts",
-    "compatibilityDate": "2026-12-13",
-    "workersDev": false,
-    "previewUrls": false,
-    "assets": {
-      "notFoundHandling": "single-page-application",
-      "runWorkerFirst": [
+    name: "httpbin",
+    entrypoint: "./worker/index.ts",
+    compatibilityDate: "2026-12-13",
+    workersDev: false,
+    previewUrls: false,
+    assets: {
+      notFoundHandling: "single-page-application",
+      runWorkerFirst: [
         "/query",
         "/signature/*",
         "/bhttp/*",
@@ -94,8 +94,8 @@ export default defineConfig({
         "/deny",
         "/openapi.json",
         "/spec.json",
-        "/__meta/*"
-      ]
-    }
+        "/__meta/*",
+      ],
+    },
   }),
 });

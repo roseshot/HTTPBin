@@ -6,7 +6,7 @@ export const requestTools = [
   { id: "pwsh", label: "PowerShell" },
 ] as const;
 
-export type RequestTool = typeof requestTools[number]["id"];
+export type RequestTool = (typeof requestTools)[number]["id"];
 
 export const REQUEST_TOOL_STORAGE_KEY = "httpbin-copy-tool";
 
@@ -19,7 +19,10 @@ export function loadRequestTool(read: (key: string) => string | null): RequestTo
   }
 }
 
-export function saveRequestTool(tool: RequestTool, write: (key: string, value: string) => void): void {
+export function saveRequestTool(
+  tool: RequestTool,
+  write: (key: string, value: string) => void,
+): void {
   try {
     write(REQUEST_TOOL_STORAGE_KEY, tool);
   } catch {
@@ -50,10 +53,19 @@ function powerShellFields(entries: [string, string][]): string {
     values.push(value);
     grouped.set(name, values);
   }
-  return "@{ " + Array.from(grouped, ([name, values]) =>
-    powerShellQuote(name) + " = " + (values.length === 1 ? powerShellQuote(values[0] ?? "") :
-      "@(" + values.map(powerShellQuote).join(", ") + ")"),
-  ).join("; ") + " }";
+  return (
+    "@{ " +
+    Array.from(
+      grouped,
+      ([name, values]) =>
+        powerShellQuote(name) +
+        " = " +
+        (values.length === 1
+          ? powerShellQuote(values[0] ?? "")
+          : "@(" + values.map(powerShellQuote).join(", ") + ")"),
+    ).join("; ") +
+    " }"
+  );
 }
 
 function fields(payload: FormData): [string, string][] {
@@ -63,15 +75,20 @@ function fields(payload: FormData): [string, string][] {
 export function formatRequest(tool: RequestTool, request: SnippetRequest): string {
   const { url, method, headers, payload, followRedirects } = request;
   const pairs = [...headers.entries()];
-  const body = typeof payload === "string" ? payload :
-    payload instanceof URLSearchParams ? payload.toString() : null;
+  const body =
+    typeof payload === "string"
+      ? payload
+      : payload instanceof URLSearchParams
+        ? payload.toString()
+        : null;
 
   if (tool === "curl") {
     const args = ["curl", "-i", "-X", method, shellQuote(url.href)];
     for (const [name, value] of pairs) args.push("-H", shellQuote(name + ": " + value));
     if (body !== null) args.push("--data-raw", shellQuote(body));
     if (payload instanceof FormData) {
-      for (const [name, value] of fields(payload)) args.push("--form-string", shellQuote(name + "=" + value));
+      for (const [name, value] of fields(payload))
+        args.push("--form-string", shellQuote(name + "=" + value));
     }
     if (followRedirects) args.push("-L");
     return args.join(" ");
@@ -110,14 +127,21 @@ export function formatRequest(tool: RequestTool, request: SnippetRequest): strin
       "redirect: " + JSON.stringify(followRedirects ? "follow" : "manual"),
       ...(bodyExpression === undefined ? [] : ["body: " + bodyExpression]),
     ];
-    return [...prefix, "const response = await fetch(" + JSON.stringify(url.href) + ", {", ...init.map((line) => "  " + line.replace(/\n/g, "\n  ") + ","), "});"].join("\n");
+    return [
+      ...prefix,
+      "const response = await fetch(" + JSON.stringify(url.href) + ", {",
+      ...init.map((line) => "  " + line.replace(/\n/g, "\n  ") + ","),
+      "});",
+    ].join("\n");
   }
 
   if (tool === "pwsh") {
     const args = [
       "Invoke-WebRequest",
-      "-Uri", powerShellQuote(url.href),
-      method === "QUERY" ? "-CustomMethod" : "-Method", powerShellQuote(method),
+      "-Uri",
+      powerShellQuote(url.href),
+      method === "QUERY" ? "-CustomMethod" : "-Method",
+      powerShellQuote(method),
     ];
     if (pairs.length) args.push("-Headers", powerShellFields(pairs));
     if (payload instanceof FormData) args.push("-Form", powerShellFields(fields(payload)));
@@ -135,9 +159,16 @@ export function formatRequest(tool: RequestTool, request: SnippetRequest): strin
       "allow_redirects=" + (followRedirects ? "True" : "False"),
     ];
     if (payload instanceof FormData) {
-      args.push("files=[" + fields(payload).map(([name, value]) =>
-        "(" + JSON.stringify(name) + ", (None, " + JSON.stringify(value) + "))",
-      ).join(", ") + "]");
+      args.push(
+        "files=[" +
+          fields(payload)
+            .map(
+              ([name, value]) =>
+                "(" + JSON.stringify(name) + ", (None, " + JSON.stringify(value) + "))",
+            )
+            .join(", ") +
+          "]",
+      );
     } else if (body !== null) {
       args.push("data=" + JSON.stringify(body));
     }

@@ -1,7 +1,15 @@
 import { describe, expect, test } from "bun:test";
-import { formatRequest, loadRequestTool, REQUEST_TOOL_STORAGE_KEY, requestTools, saveRequestTool } from "./request-snippets";
+import {
+  formatRequest,
+  loadRequestTool,
+  REQUEST_TOOL_STORAGE_KEY,
+  requestTools,
+  saveRequestTool,
+} from "./request-snippets";
 
-function request(overrides: Partial<Parameters<typeof formatRequest>[1]> = {}): Parameters<typeof formatRequest>[1] {
+function request(
+  overrides: Partial<Parameters<typeof formatRequest>[1]> = {},
+): Parameters<typeof formatRequest>[1] {
   const method = overrides.method ?? "POST";
   return {
     url: new URL("https://example.com/post?name=first&name=second"),
@@ -19,12 +27,13 @@ describe("Request snippets", () => {
     expect(requestTools.find(({ id }) => id === "pwsh")?.label).toBe("PowerShell");
   });
 
-
   test("restores the last selected tool across sessions", () => {
     const entries = new Map<string, string>();
     expect(loadRequestTool((key) => entries.get(key) ?? null)).toBe("curl");
     for (const tool of requestTools) {
-      saveRequestTool(tool.id, (key, value) => { entries.set(key, value); });
+      saveRequestTool(tool.id, (key, value) => {
+        entries.set(key, value);
+      });
       expect(entries.get(REQUEST_TOOL_STORAGE_KEY)).toBe(tool.id);
       expect(loadRequestTool((key) => entries.get(key) ?? null)).toBe(tool.id);
     }
@@ -33,8 +42,16 @@ describe("Request snippets", () => {
   test("falls back to cURL for invalid or unavailable browser storage", () => {
     expect(loadRequestTool(() => null)).toBe("curl");
     expect(loadRequestTool(() => "not-supported")).toBe("curl");
-    expect(loadRequestTool(() => { throw new Error("Storage unavailable"); })).toBe("curl");
-    expect(() => saveRequestTool("pwsh", () => { throw new Error("Storage unavailable"); })).not.toThrow();
+    expect(
+      loadRequestTool(() => {
+        throw new Error("Storage unavailable");
+      }),
+    ).toBe("curl");
+    expect(() =>
+      saveRequestTool("pwsh", () => {
+        throw new Error("Storage unavailable");
+      }),
+    ).not.toThrow();
   });
 
   test("escapes shell values and follows redirects in cURL", () => {
@@ -61,19 +78,25 @@ describe("Request snippets", () => {
     expect(json).toContain('await fetch("https://example.com/post?name=first&name=second"');
     expect(json).toContain('redirect: "follow"');
     expect(json).toContain('body: "{\\"message\\":\\"hello\\"}"');
-    const encoded = formatRequest("fetch", request({
-      payload: new URLSearchParams([["name", "one"], ["name", "two"]]),
-      headers: new Headers({ "content-type": "application/x-www-form-urlencoded" }),
-    }));
+    const encoded = formatRequest(
+      "fetch",
+      request({
+        payload: new URLSearchParams([
+          ["name", "one"],
+          ["name", "two"],
+        ]),
+        headers: new Headers({ "content-type": "application/x-www-form-urlencoded" }),
+      }),
+    );
     expect(encoded).toContain('new URLSearchParams("name=one&name=two")');
   });
 
   test("generates Python Requests snippets with explicit redirect handling", () => {
     const snippet = formatRequest("python", request({ followRedirects: false }));
     expect(snippet).toMatch(/^import requests\n\nresponse = requests.request\(/);
-    expect(snippet).toContain('allow_redirects=False');
+    expect(snippet).toContain("allow_redirects=False");
     expect(snippet).toContain('data="{\\"message\\":\\"hello\\"}"');
-    expect(formatRequest("python", request())).toContain('allow_redirects=True');
+    expect(formatRequest("python", request())).toContain("allow_redirects=True");
   });
 
   test("handles text-only multipart fields without treating @ as file input", () => {
@@ -93,14 +116,13 @@ describe("Request snippets", () => {
     expect(python).toContain('files=[("upload", (None, "@not-a-file"))');
   });
 
-
   test("generates PowerShell requests with escaped headers, bodies, and redirect options", () => {
     const snippet = formatRequest("pwsh", request());
     expect(snippet).toContain("$response = Invoke-WebRequest");
     expect(snippet).toContain("-Uri 'https://example.com/post?name=first&name=second'");
     expect(snippet).toContain("-Method 'POST'");
     expect(snippet).toContain("'x-demo' = 'O''Reilly'");
-    expect(snippet).toContain("-Body '{\"message\":\"hello\"}'");
+    expect(snippet).toContain('-Body \'{"message":"hello"}\'');
     expect(snippet).toContain("-SkipHttpErrorCheck");
     expect(snippet).not.toContain("-MaximumRedirection");
     const noRedirect = formatRequest("pwsh", request({ followRedirects: false }));
@@ -119,10 +141,16 @@ describe("Request snippets", () => {
     expect(snippet).toContain("'tag' = @('first', 'second')");
     expect(snippet).toContain("'description' = 'O''Reilly $value'");
     expect(snippet).not.toContain(" -Body ");
-    const formEncoded = formatRequest("pwsh", request({
-      payload: new URLSearchParams([["name", "one"], ["name", "two"]]),
-      headers: new Headers({ "content-type": "application/x-www-form-urlencoded" }),
-    }));
+    const formEncoded = formatRequest(
+      "pwsh",
+      request({
+        payload: new URLSearchParams([
+          ["name", "one"],
+          ["name", "two"],
+        ]),
+        headers: new Headers({ "content-type": "application/x-www-form-urlencoded" }),
+      }),
+    );
     expect(formEncoded).toContain("-Body 'name=one&name=two'");
   });
 

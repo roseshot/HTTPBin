@@ -29,9 +29,10 @@ export function getBuildVersion(): string {
   return resolveBuildVersion({
     tag: process.env.HTTPBIN_GIT_TAG,
     sha: process.env.GITHUB_SHA ?? process.env.CF_PAGES_COMMIT_SHA,
-    describe: () => execFileSync("git", ["describe", "--tags", "--always", "--dirty", "--abbrev=7"], {
-      encoding: "utf8",
-      stdio: ["ignore", "pipe", "ignore"],
-    }),
+    describe: () =>
+      execFileSync("git", ["describe", "--tags", "--always", "--dirty", "--abbrev=7"], {
+        encoding: "utf8",
+        stdio: ["ignore", "pipe", "ignore"],
+      }),
   });
 }

@@ -2,13 +2,29 @@
 class FieldReader {
   private pos = 0;
   constructor(private readonly input: string) {
-    if (input.length > 8192 || [...input].some(c => c !== "\t" && (c.charCodeAt(0) < 32 || c.charCodeAt(0) > 126))) throw Error("Invalid ASCII field");
+    if (
+      input.length > 8192 ||
+      [...input].some((c) => c !== "\t" && (c.charCodeAt(0) < 32 || c.charCodeAt(0) > 126))
+    )
+      throw Error("Invalid ASCII field");
   }
-  get end() { return this.pos === this.input.length; }
-  peek() { return this.input[this.pos] ?? ""; }
-  ows() { while (this.peek() === " " || this.peek() === "\t") this.pos++; }
-  consume(c: string) { if (this.peek() !== c) return false; this.pos++; return true; }
-  expect(c: string) { if (!this.consume(c)) throw Error("Expected separator"); }
+  get end() {
+    return this.pos === this.input.length;
+  }
+  peek() {
+    return this.input[this.pos] ?? "";
+  }
+  ows() {
+    while (this.peek() === " " || this.peek() === "\t") this.pos++;
+  }
+  consume(c: string) {
+    if (this.peek() !== c) return false;
+    this.pos++;
+    return true;
+  }
+  expect(c: string) {
+    if (!this.consume(c)) throw Error("Expected separator");
+  }
   token() {
     const match = /^[!#$%&'*+.^_\x60|~0-9A-Za-z-]+/.exec(this.input.slice(this.pos));
     if (!match) throw Error("Expected token");
@@ -32,7 +48,8 @@ class FieldReader {
     this.expect("<");
     const start = this.pos;
     while (!this.end && this.peek() !== ">") {
-      if (this.peek() === "<" || this.peek() === '"' || this.peek() === " " || this.peek() === "\t") throw Error("Invalid link target");
+      if (this.peek() === "<" || this.peek() === '"' || this.peek() === " " || this.peek() === "\t")
+        throw Error("Invalid link target");
       this.pos++;
     }
     const target = this.input.slice(start, this.pos);
@@ -83,11 +100,14 @@ export function parseLinkField(value: string) {
       const name = reader.token().toLowerCase();
       reader.ows();
       let value: string | null = null;
-      if (reader.consume("=")) { reader.ows(); value = reader.value(); }
+      if (reader.consume("=")) {
+        reader.ows();
+        value = reader.value();
+      }
       parameters.push({ name, value });
       reader.ows();
     }
-    const rel = parameters.find(p => p.name === "rel")?.value;
+    const rel = parameters.find((p) => p.name === "rel")?.value;
     const relations = rel ? rel.split(/ +/).filter(Boolean) : [];
     links.push({ target, parameters, relations });
     if (reader.end) return links;
@@ -97,21 +117,33 @@ export function parseLinkField(value: string) {
 }
 
 export const languages = ["en", "en-GB", "zh-CN", "zh-TW", "ja", "fr", "de"] as const;
-type Language = typeof languages[number];
+type Language = (typeof languages)[number];
 export function negotiateLanguage(header: string | null): Language | null {
   if (header === null || !header.trim()) return "en";
   if (header.length > 8192) throw Error("Language field too long");
-  const parts = header.split(",").map(part => part.trim()).filter(Boolean);
+  const parts = header
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
   if (parts.length > 64) throw Error("Too many language ranges");
   const ranges = parts.map((part, order) => {
-    const match = /^(\*|[a-z]{1,8}(?:-[a-z0-9]{1,8})*)(?:[ \t]*;[ \t]*q=(0(?:\.\d{0,3})?|1(?:\.0{0,3})?))?$/i.exec(part);
+    const match =
+      /^(\*|[a-z]{1,8}(?:-[a-z0-9]{1,8})*)(?:[ \t]*;[ \t]*q=(0(?:\.\d{0,3})?|1(?:\.0{0,3})?))?$/i.exec(
+        part,
+      );
     if (!match) throw Error("Invalid language range or weight");
     const range = match[1]!.toLowerCase();
-    return { range, q: match[2] === undefined ? 1 : Number(match[2]), specificity: range === "*" ? 0 : range.split("-").length, order };
+    return {
+      range,
+      q: match[2] === undefined ? 1 : Number(match[2]),
+      specificity: range === "*" ? 0 : range.split("-").length,
+      order,
+    };
   });
-  const candidates = languages.flatMap(language => {
+  const candidates = languages.flatMap((language) => {
     const tag = language.toLowerCase();
-    const best = ranges.filter(r => r.range === "*" || tag === r.range || tag.startsWith(r.range + "-"))
+    const best = ranges
+      .filter((r) => r.range === "*" || tag === r.range || tag.startsWith(r.range + "-"))
       .sort((a, b) => b.specificity - a.specificity || a.order - b.order)[0];
     return best && best.q > 0 ? [{ language, ...best }] : [];
   });

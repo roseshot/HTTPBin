@@ -10,7 +10,9 @@ export const additionalImageSamples: Record<"gif" | "avif" | "ico", string> = {
 };
 
 export function bmpSample(): Uint8Array {
-  const width = 180, height = 120, stride = Math.ceil(width * 3 / 4) * 4;
+  const width = 180,
+    height = 120,
+    stride = Math.ceil((width * 3) / 4) * 4;
   const data = new Uint8Array(54 + stride * height);
   const view = new DataView(data.buffer);
   view.setUint16(0, 0x4d42, true);

@@ -12,7 +12,14 @@ describe("Git build version", () => {
   });
 
   test("falls back to a short commit SHA or dev when Git metadata is absent", () => {
-    expect(resolveBuildVersion({ sha: "abcdef0123456789", describe: () => { throw new Error("no git"); } })).toBe("abcdef0");
+    expect(
+      resolveBuildVersion({
+        sha: "abcdef0123456789",
+        describe: () => {
+          throw new Error("no git");
+        },
+      }),
+    ).toBe("abcdef0");
     expect(resolveBuildVersion({ sha: "1234567890" })).toBe("1234567");
     expect(resolveBuildVersion({})).toBe("dev");
   });

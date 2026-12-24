@@ -5,8 +5,12 @@ import StandardsPage from "./StandardsPage";
 
 export default function App() {
   const showStandards = location.pathname === "/standards";
-  return <I18nProvider><div class="shell">
-    <SiteHeader showStandards={showStandards} />
-    {showStandards ? <StandardsPage /> : <Explorer />}
-  </div></I18nProvider>;
+  return (
+    <I18nProvider>
+      <div class="shell">
+        <SiteHeader showStandards={showStandards} />
+        {showStandards ? <StandardsPage /> : <Explorer />}
+      </div>
+    </I18nProvider>
+  );
 }

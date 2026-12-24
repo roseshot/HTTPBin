@@ -4,8 +4,17 @@ import app from "../index";
 describe("Cache behavior", () => {
   test("preserves cache fixture directives and image caching", async () => {
     expect((await app.request("/cache")).headers.get("cache-control")).toBe("public, max-age=0");
-    expect((await app.request("/cache/30")).headers.get("cache-control")).toBe("public, max-age=30");
-    for (const path of ["/image/png", "/image/gif", "/image/avif", "/image/bmp", "/image/ico", "/image/svg"]) {
+    expect((await app.request("/cache/30")).headers.get("cache-control")).toBe(
+      "public, max-age=30",
+    );
+    for (const path of [
+      "/image/png",
+      "/image/gif",
+      "/image/avif",
+      "/image/bmp",
+      "/image/ico",
+      "/image/svg",
+    ]) {
       expect((await app.request(path)).headers.get("cache-control")).toBe("public, max-age=3600");
     }
   });

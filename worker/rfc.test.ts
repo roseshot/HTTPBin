@@ -38,21 +38,28 @@ describe("RFC 9110 method and representation semantics", () => {
   });
 
   test("keeps cacheable fixtures invariant across request headers", async () => {
-    const first = await app.request("/cache", { headers: { authorization: "Bearer one", "x-sample": "one" } });
-    const second = await app.request("/cache", { headers: { authorization: "Bearer two", "x-sample": "two" } });
+    const first = await app.request("/cache", {
+      headers: { authorization: "Bearer one", "x-sample": "one" },
+    });
+    const second = await app.request("/cache", {
+      headers: { authorization: "Bearer two", "x-sample": "two" },
+    });
     expect(first.headers.get("cache-control")).toBe("public, max-age=0");
     expect(await first.text()).toBe(await second.text());
     const timed = await app.request("/cache/30", { headers: { authorization: "Bearer token" } });
     expect(timed.headers.get("cache-control")).toBe("public, max-age=30");
     expect(await timed.json()).toEqual({ resource: "cache", maxAge: 30 });
     const etag = await app.request("/etag/demo", { headers: { authorization: "Bearer secret" } });
-    expect((await etag.json() as { etag: string }).etag).toBe("demo");
+    expect(((await etag.json()) as { etag: string }).etag).toBe("demo");
   });
 
   test("uses the registered JSON-sequence media type", async () => {
     const stream = await app.request("/stream/2");
     expect(stream.headers.get("content-type")).toContain("application/x-ndjson");
-    const records = (await stream.text()).trim().split("\n").map((line) => JSON.parse(line) as { id: number });
+    const records = (await stream.text())
+      .trim()
+      .split("\n")
+      .map((line) => JSON.parse(line) as { id: number });
     expect(records.map((item) => item.id)).toEqual([0, 1]);
   });
 
@@ -62,11 +69,15 @@ describe("RFC 9110 method and representation semantics", () => {
     expect(negotiateImage("image/png;q=0,image/*;q=1")).not.toBe("png");
     expect(negotiateImage("image/*;q=0")).toBeNull();
     expect(negotiateImage("application/json")).toBeNull();
-    const response = await app.request("/image", { headers: { accept: "image/webp;q=1,image/png;q=0" } });
+    const response = await app.request("/image", {
+      headers: { accept: "image/webp;q=1,image/png;q=0" },
+    });
     expect(response.status).toBe(200);
     expect(response.headers.get("content-type")).toBe("image/webp");
     expect(response.headers.get("vary")).toBe("Accept");
-    expect((await app.request("/image", { headers: { accept: "application/json" } })).status).toBe(406);
+    expect((await app.request("/image", { headers: { accept: "application/json" } })).status).toBe(
+      406,
+    );
   });
 
   test("respects content-coding refusal and returns Vary", async () => {
@@ -86,11 +97,13 @@ describe("RFC 9110 method and representation semantics", () => {
       headers: { authorization: "basic " + btoa("demo:secret") },
     });
     expect(auth.status).toBe(200);
-    expect((await auth.json() as { authenticated: boolean }).authenticated).toBe(true);
+    expect(((await auth.json()) as { authenticated: boolean }).authenticated).toBe(true);
   });
 
   test("validates Set-Cookie names and adds Secure on HTTPS", async () => {
-    const response = await app.request("https://httpbin.example/cookies/set?valid=1&bad%20name=value");
+    const response = await app.request(
+      "https://httpbin.example/cookies/set?valid=1&bad%20name=value",
+    );
     expect(response.status).toBe(302);
     const cookie = response.headers.get("set-cookie") || "";
     expect(cookie).toContain("valid=1");
@@ -104,7 +117,9 @@ describe("RFC 9110 method and representation semantics", () => {
     expect(object(object(spec.paths)["/get"]).options).toBeDefined();
     expect(object(object(spec.paths)["/anything/{path}"]).post).toBeDefined();
     expect(object(object(spec.paths)["/response-headers"]).post).toBeDefined();
-    expect(object(object(object(spec.components).securitySchemes).digestAuth).scheme).toBe("digest");
+    expect(object(object(object(spec.components).securitySchemes).digestAuth).scheme).toBe(
+      "digest",
+    );
     const swagger = object(await (await app.request("/spec.json")).json());
     expect(swagger.swagger).toBe("2.0");
   });
@@ -119,13 +134,23 @@ describe("RFC 7616 Digest demonstration", () => {
     const nonce = /nonce="([^"]+)"/.exec(challenge)?.[1];
     expect(nonce).toBeTruthy();
     expect(second.headers.get("www-authenticate")).not.toBe(challenge);
-    const nc = "00000001", cnonce = "client-one";
+    const nc = "00000001",
+      cnonce = "client-one";
     const ha1 = md5Hex("demo:HTTPBin:secret");
     const ha2 = md5Hex("GET:" + uri);
     const response = md5Hex([ha1, nonce, nc, cnonce, "auth", ha2].join(":"));
-    const authorization = 'Digest username="demo", realm="HTTPBin", nonce="' + nonce +
-      '", uri="' + uri + '", qop=auth, nc=' + nc + ', cnonce="' + cnonce +
-      '", response="' + response + '", algorithm=MD5';
+    const authorization =
+      'Digest username="demo", realm="HTTPBin", nonce="' +
+      nonce +
+      '", uri="' +
+      uri +
+      '", qop=auth, nc=' +
+      nc +
+      ', cnonce="' +
+      cnonce +
+      '", response="' +
+      response +
+      '", algorithm=MD5';
     const authenticated = await app.request(uri, { headers: { authorization } });
     expect(authenticated.status).toBe(200);
     const replay = await app.request(uri, { headers: { authorization } });

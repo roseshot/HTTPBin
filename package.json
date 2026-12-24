@@ -13,6 +13,8 @@
     "deploy": "bun run build && bun run deploy:prebuilt",
     "deploy:prebuilt": "cf deploy --prebuilt",
     "lint": "oxlint --deny-warnings .",
+    "format": "bun fmt",
+    "format:check": "bun fmt --check",
     "test:browser": "vitest run --config vitest.config.ts"
   },
   "dependencies": {

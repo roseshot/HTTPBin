@@ -9,15 +9,24 @@ export interface CapturedRequest {
 }
 
 /** Capture the request at send time so later editor changes do not affect the copied exchange. */
-export function captureRequest(url: URL, method: string, headers: Headers, payload?: BodyInit): CapturedRequest {
+export function captureRequest(
+  url: URL,
+  method: string,
+  headers: Headers,
+  payload?: BodyInit,
+): CapturedRequest {
   let body: string | null = null;
   if (typeof payload === "string") body = payload;
   else if (payload instanceof URLSearchParams) body = payload.toString();
   else if (payload instanceof FormData) {
-    body = JSON.stringify(Array.from(payload, ([name, value]) => ({
-      name,
-      value: typeof value === "string" ? value : "[file: " + value.name + "]",
-    })), null, 2);
+    body = JSON.stringify(
+      Array.from(payload, ([name, value]) => ({
+        name,
+        value: typeof value === "string" ? value : "[file: " + value.name + "]",
+      })),
+      null,
+      2,
+    );
   } else if (payload !== undefined) body = "[Binary request body]";
 
   return {
@@ -53,11 +62,17 @@ export function formatExchange(request: CapturedRequest, response: Result): stri
   ];
   if (request.body !== null) requestLines.push("", omitDomains(request.body, request.origin));
 
-  const isBinary = response.contentType.toLowerCase().startsWith("image/") ||
-    (!response.contentType.includes("text/") && !response.contentType.includes("json") &&
-      !response.contentType.includes("xml") && !response.contentType.includes("javascript"));
-  const body = response.unexpectedHtml ? "[Unexpected HTML response omitted]" :
-    isBinary ? "[Binary response: " + response.bytes + " bytes]" : response.text || "(empty response body)";
+  const isBinary =
+    response.contentType.toLowerCase().startsWith("image/") ||
+    (!response.contentType.includes("text/") &&
+      !response.contentType.includes("json") &&
+      !response.contentType.includes("xml") &&
+      !response.contentType.includes("javascript"));
+  const body = response.unexpectedHtml
+    ? "[Unexpected HTML response omitted]"
+    : isBinary
+      ? "[Binary response: " + response.bytes + " bytes]"
+      : response.text || "(empty response body)";
 
   return [
     ...requestLines,

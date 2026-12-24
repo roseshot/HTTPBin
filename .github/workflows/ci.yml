@@ -71,11 +71,10 @@ jobs:
 
           echo "run=$run_checks" >> "$GITHUB_OUTPUT"
           if [[ "$run_checks" == false ]]; then
-            echo "Documentation or repository maintenance only; skipping install, tests, and build."
+            echo "Documentation or repository maintenance only; running format check, skipping dependency installation, tests, and build."
           fi
 
       - uses: actions/checkout@v7
-        if: steps.changes.outputs.run == 'true'
         with:
           fetch-depth: 0 # Include tags for accurate build-version metadata
       - uses: actions/setup-node@v7
@@ -84,7 +83,8 @@ jobs:
           node-version-file: .node-version
           package-manager-cache: false
       - uses: oven-sh/setup-bun@v2
-        if: steps.changes.outputs.run == 'true'
+      - name: Check repository formatting
+        run: bun run format:check
       - run: bun install --frozen-lockfile
         if: steps.changes.outputs.run == 'true'
       - run: bun run lint

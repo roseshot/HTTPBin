@@ -16,7 +16,11 @@ function validDate(value: string): number | null {
   return Number.isFinite(date) ? date : null;
 }
 
-export function preconditionStatus(request: Request, etag: string, lastModified?: string): 304 | 412 | null {
+export function preconditionStatus(
+  request: Request,
+  etag: string,
+  lastModified?: string,
+): 304 | 412 | null {
   const method = request.method;
   const headers = request.headers;
   const ifMatch = headers.get("if-match");
@@ -32,7 +36,8 @@ export function preconditionStatus(request: Request, etag: string, lastModified?
   }
 
   if (ifNoneMatch !== null) {
-    if (tagsMatch(ifNoneMatch, etag, true)) return method === "GET" || method === "HEAD" ? 304 : 412;
+    if (tagsMatch(ifNoneMatch, etag, true))
+      return method === "GET" || method === "HEAD" ? 304 : 412;
   } else if ((method === "GET" || method === "HEAD") && modifiedSince !== null && lastModified) {
     const since = validDate(modifiedSince);
     if (since !== null && Date.parse(lastModified) <= since) return 304;
@@ -48,7 +53,8 @@ export function ifRangeMatches(value: string, etag: string, lastModified: string
   return date !== null && date === Date.parse(lastModified);
 }
 
-export type ByteRange = { kind: "full" } | { kind: "unsatisfiable" } | { kind: "partial"; start: number; end: number };
+export type ByteRange =
+  { kind: "full" } | { kind: "unsatisfiable" } | { kind: "partial"; start: number; end: number };
 
 export function selectByteRange(header: string | null, length: number): ByteRange {
   if (header === null) return { kind: "full" };
@@ -56,7 +62,10 @@ export function selectByteRange(header: string | null, length: number): ByteRang
   if (!match || (!match[1] && !match[2])) return { kind: "full" };
   const first = match[1] ? Number(match[1]) : null;
   const last = match[2] ? Number(match[2]) : null;
-  if ((first !== null && !Number.isSafeInteger(first)) || (last !== null && !Number.isSafeInteger(last))) {
+  if (
+    (first !== null && !Number.isSafeInteger(first)) ||
+    (last !== null && !Number.isSafeInteger(last))
+  ) {
     return { kind: "full" };
   }
   if (first !== null && last !== null && last < first) return { kind: "full" };
@@ -68,8 +77,8 @@ export function selectByteRange(header: string | null, length: number): ByteRang
   return { kind: "partial", start, end };
 }
 
-
-export type SelectedByteRanges = ByteRange | { kind: "multipart"; parts: { start: number; end: number }[] };
+export type SelectedByteRanges =
+  ByteRange | { kind: "multipart"; parts: { start: number; end: number }[] };
 
 // RFC 9110: limit range count and total represented bytes to avoid amplification.
 export function selectByteRanges(header: string | null, length: number): SelectedByteRanges {

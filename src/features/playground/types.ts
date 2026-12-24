@@ -20,5 +20,7 @@ export type Result = {
   unexpectedHtml?: boolean;
 };
 let nextPairId = 0;
-export function pair(key = "", value = ""): Pair { return { id: ++nextPairId, key, value }; }
+export function pair(key = "", value = ""): Pair {
+  return { id: ++nextPairId, key, value };
+}
 export type AuthType = "none" | "basic" | "bearer";

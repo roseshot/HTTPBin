@@ -1,5 +1,14 @@
 import { describe, expect, test } from "bun:test";
-import { DEFAULT_LOCALE, RTL_LOCALES, english, locales, matchLocale, resolveLocale, translate, type MessageKey } from "./schema";
+import {
+  DEFAULT_LOCALE,
+  RTL_LOCALES,
+  english,
+  locales,
+  matchLocale,
+  resolveLocale,
+  translate,
+  type MessageKey,
+} from "./schema";
 import { loadLocale } from "./index";
 
 describe("web interface localization", () => {
@@ -26,7 +35,9 @@ describe("web interface localization", () => {
   });
 
   test("loads distinct non-English translations and falls back safely", async () => {
-    const bundles = await Promise.all(locales.map(async ({ code }) => ({ code, messages: await loadLocale(code) })));
+    const bundles = await Promise.all(
+      locales.map(async ({ code }) => ({ code, messages: await loadLocale(code) })),
+    );
     for (const { code, messages } of bundles) {
       expect(translate("apiExplorer", messages).length).toBeGreaterThan(0);
       expect(translate("send", messages).length).toBeGreaterThan(0);

@@ -8,11 +8,13 @@ describe("UUID versions", () => {
   test("samples unbiased timestamp subticks with rejection", () => {
     const candidates = [65535, 60000, 59999];
     let draws = 0;
-    expect(randomSubsecondTicks(() => {
-      const candidate = candidates[draws++];
-      if (candidate === undefined) throw new Error("No test candidate.");
-      return candidate;
-    })).toBe(9999);
+    expect(
+      randomSubsecondTicks(() => {
+        const candidate = candidates[draws++];
+        if (candidate === undefined) throw new Error("No test candidate.");
+        return candidate;
+      }),
+    ).toBe(9999);
     expect(draws).toBe(3);
 
     const counts = new Uint8Array(10000);
@@ -28,7 +30,7 @@ describe("UUID versions", () => {
       const suffix = version === 3 || version === 5 ? "?namespace=dns&name=python.org" : "";
       const response = await app.request(`/uuid/${version}${suffix}`);
       expect(response.status).toBe(200);
-      const { uuid } = await response.json() as { uuid: string };
+      const { uuid } = (await response.json()) as { uuid: string };
       expect(uuid).toMatch(uuidPattern);
       expect(uuid[14]).toBe(String(version));
       expect("89ab").toContain(uuid[19]);
@@ -36,9 +38,9 @@ describe("UUID versions", () => {
   }
 
   test("keeps version 4 as the default and supports the version query parameter", async () => {
-    const legacy = await (await app.request("/uuid")).json() as { uuid: string };
+    const legacy = (await (await app.request("/uuid")).json()) as { uuid: string };
     expect(legacy.uuid[14]).toBe("4");
-    const query = await (await app.request("/uuid?version=7")).json() as { uuid: string };
+    const query = (await (await app.request("/uuid?version=7")).json()) as { uuid: string };
     expect(query.uuid[14]).toBe("7");
     const timestamp = Number.parseInt(query.uuid.slice(0, 8) + query.uuid.slice(9, 13), 16);
     expect(Math.abs(timestamp - Date.now())).toBeLessThan(10000);
@@ -47,15 +49,16 @@ describe("UUID versions", () => {
   test("matches RFC name-based UUID values and normalizes namespace aliases", async () => {
     expect(await generateUuid(3, "dns", "python.org")).toBe("6fa459ea-ee8a-3ca4-894e-db77e160355e");
     expect(await generateUuid(5, "dns", "python.org")).toBe("886313e1-3b8a-5372-9b90-0c9aee199e5d");
-    expect(await generateUuid(5, "6ba7b810-9dad-11d1-80b4-00c04fd430c8", "python.org"))
-      .toBe("886313e1-3b8a-5372-9b90-0c9aee199e5d");
+    expect(await generateUuid(5, "6ba7b810-9dad-11d1-80b4-00c04fd430c8", "python.org")).toBe(
+      "886313e1-3b8a-5372-9b90-0c9aee199e5d",
+    );
   });
 
   test("supports deterministic SHA-256 version 8 and random version 8", async () => {
     const first = await generateUuid(8, "url", "https://example.org");
     expect(await generateUuid(8, "url", "https://example.org")).toBe(first);
     expect(first[14]).toBe("8");
-    const random = await (await app.request("/uuid/8")).json() as { uuid: string };
+    const random = (await (await app.request("/uuid/8")).json()) as { uuid: string };
     expect(random.uuid[14]).toBe("8");
   });
 
@@ -69,4 +72,3 @@ describe("UUID versions", () => {
     expect((await app.request("/uuid/5?namespace=dns&name=" + "a".repeat(4097))).status).toBe(400);
   });
 });
-

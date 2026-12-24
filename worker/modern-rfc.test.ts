@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import app from "./index";
-import { digestBytes, digestField, matchDigestField, parseDigestDictionary, preferMinimal } from "./lib/protocol";
+import {
+  digestBytes,
+  digestField,
+  matchDigestField,
+  parseDigestDictionary,
+  preferMinimal,
+} from "./lib/protocol";
 import { selectByteRanges } from "./lib/semantics";
 
 function object(value: unknown): Record<string, unknown> {
@@ -15,9 +21,12 @@ describe("RFC 9457 and RFC 9110 error semantics", () => {
     const response = await app.request("/bytes/not-an-integer");
     expect(response.status).toBe(400);
     expect(response.headers.get("content-type")).toBe("application/problem+json");
-    const details = await response.json() as Record<string, unknown>;
+    const details = (await response.json()) as Record<string, unknown>;
     expect(details).toEqual({
-      type: "about:blank", title: "Bad Request", status: 400, detail: "Invalid byte count.",
+      type: "about:blank",
+      title: "Bad Request",
+      status: 400,
+      detail: "Invalid byte count.",
     });
   });
 
@@ -26,15 +35,21 @@ describe("RFC 9457 and RFC 9110 error semantics", () => {
     expect(wrongMethod.status).toBe(405);
     expect(wrongMethod.headers.get("allow")).toContain("GET");
     expect(wrongMethod.headers.get("allow")).toContain("HEAD");
-    expect((await wrongMethod.json() as { status: number }).status).toBe(405);
+    expect(((await wrongMethod.json()) as { status: number }).status).toBe(405);
     expect((await app.request("/not-a-real-resource")).status).toBe(404);
-    expect((await app.request("/query", { method: "OPTIONS" })).headers.get("allow")).toContain("QUERY");
+    expect((await app.request("/query", { method: "OPTIONS" })).headers.get("allow")).toContain(
+      "QUERY",
+    );
   });
 });
 
 describe("RFC 10008 QUERY", () => {
   test("returns a safe, deterministic JSON query result", async () => {
-    const options = { method: "QUERY", headers: { "content-type": "application/json" }, body: '{"find":"active"}' };
+    const options = {
+      method: "QUERY",
+      headers: { "content-type": "application/json" },
+      body: '{"find":"active"}',
+    };
     const first = await app.request("/query", options);
     const second = await app.request("/query", options);
     expect(first.status).toBe(200);
@@ -45,11 +60,31 @@ describe("RFC 10008 QUERY", () => {
 
   test("rejects missing or unsupported content type and malformed content", async () => {
     expect((await app.request("/query", { method: "QUERY", body: "{}" })).status).toBe(400);
-    const unsupported = await app.request("/query", { method: "QUERY", headers: { "content-type": "text/plain" }, body: "hello" });
+    const unsupported = await app.request("/query", {
+      method: "QUERY",
+      headers: { "content-type": "text/plain" },
+      body: "hello",
+    });
     expect(unsupported.status).toBe(415);
     expect(unsupported.headers.get("accept-query")).toBe('"application/json"');
-    expect((await app.request("/query", { method: "QUERY", headers: { "content-type": "application/json" }, body: "{invalid" })).status).toBe(400);
-    expect((await app.request("/query", { method: "QUERY", headers: { "content-type": "application/json", accept: "text/plain" }, body: "{}" })).status).toBe(406);
+    expect(
+      (
+        await app.request("/query", {
+          method: "QUERY",
+          headers: { "content-type": "application/json" },
+          body: "{invalid",
+        })
+      ).status,
+    ).toBe(400);
+    expect(
+      (
+        await app.request("/query", {
+          method: "QUERY",
+          headers: { "content-type": "application/json", accept: "text/plain" },
+          body: "{}",
+        })
+      ).status,
+    ).toBe(406);
   });
 });
 
@@ -77,17 +112,22 @@ describe("RFC 9530 Digest Fields and RFC 9651 serialization", () => {
   test("verifies actual content and rejects mismatch, missing, or malformed digests", async () => {
     const content = new TextEncoder().encode("hello RFC 9530");
     const field = digestField("sha-256", await digestBytes(content, "sha-256"));
-    const post = (header: string, body: string) => app.request("/digest/verify", {
-      method: "POST", headers: { "content-digest": header, "content-type": "text/plain" }, body,
-    });
+    const post = (header: string, body: string) =>
+      app.request("/digest/verify", {
+        method: "POST",
+        headers: { "content-digest": header, "content-type": "text/plain" },
+        body,
+      });
     const ok = await post(field, "hello RFC 9530");
     expect(ok.status).toBe(200);
-    expect((await ok.json() as { verified: boolean }).verified).toBe(true);
+    expect(((await ok.json()) as { verified: boolean }).verified).toBe(true);
     const mismatch = await post(field, "not the same");
     expect(mismatch.status).toBe(422);
     expect(mismatch.headers.get("content-type")).toBe("application/problem+json");
     expect((await post("sha-256=:not valid:", "hello")).status).toBe(400);
-    expect((await app.request("/digest/verify", { method: "POST", body: "hello" })).status).toBe(400);
+    expect((await app.request("/digest/verify", { method: "POST", body: "hello" })).status).toBe(
+      400,
+    );
   });
 
   test("parses valid byte-sequence dictionaries without accepting duplicates", async () => {
@@ -95,20 +135,26 @@ describe("RFC 9530 Digest Fields and RFC 9651 serialization", () => {
     expect(parseDigestDictionary(empty)?.get("sha-256")?.length).toBe(32);
     expect(parseDigestDictionary(empty + ", " + empty)).toBeNull();
     expect(parseDigestDictionary("sha-256=?1")).toBeNull();
-    expect(matchDigestField(empty, await digestBytes(new Uint8Array(), "sha-256"), "sha-256")).toBe("match");
+    expect(matchDigestField(empty, await digestBytes(new Uint8Array(), "sha-256"), "sha-256")).toBe(
+      "match",
+    );
   });
 });
 
 describe("RFC 7240, 6266, 8187, 8288, 9651 and 9745 fixtures", () => {
   test("honors minimal and representation preferences", async () => {
     expect(preferMinimal('respond-async, return="minimal"')).toBe(true);
-    const minimal = await app.request("/prefer", { method: "POST", headers: { prefer: "return=minimal" }, body: "hello" });
+    const minimal = await app.request("/prefer", {
+      method: "POST",
+      headers: { prefer: "return=minimal" },
+      body: "hello",
+    });
     expect(minimal.status).toBe(204);
     expect(minimal.headers.get("preference-applied")).toBe("return=minimal");
     expect(await minimal.text()).toBe("");
     const full = await app.request("/prefer", { method: "POST", body: "hello" });
     expect(full.status).toBe(200);
-    expect((await full.json() as { receivedBytes: number }).receivedBytes).toBe(5);
+    expect(((await full.json()) as { receivedBytes: number }).receivedBytes).toBe(5);
   });
 
   test("encodes UTF-8 filenames and rejects unsafe path segments", async () => {
@@ -128,7 +174,9 @@ describe("RFC 7240, 6266, 8187, 8288, 9651 and 9745 fixtures", () => {
     expect(depreciation.headers.get("deprecation")).toMatch(/^@\d+$/);
     expect(depreciation.headers.get("sunset")).toContain("GMT");
     const structured = await app.request("/structured-fields");
-    expect(structured.headers.get("example-dictionary")).toBe("count=42, active, updated=@1735689600");
+    expect(structured.headers.get("example-dictionary")).toBe(
+      "count=42, active, updated=@1735689600",
+    );
   });
 
   test("publishes QUERY in OpenAPI 3.2 but not invalid Swagger 2.0 operations", async () => {
@@ -142,7 +190,6 @@ describe("RFC 7240, 6266, 8187, 8288, 9651 and 9745 fixtures", () => {
   });
 });
 
-
 describe("RFC 9110 multipart byte ranges", () => {
   test("returns RFC-framed multipart/byteranges for two ranges", async () => {
     const result = await app.request("/range/26", { headers: { range: "bytes=0-2, 23-25" } });
@@ -152,7 +199,9 @@ describe("RFC 9110 multipart byte ranges", () => {
     const text = await result.text();
     expect(text).toContain("Content-Range: bytes 0-2/26\r\n\r\nabc\r\n");
     expect(text).toContain("Content-Range: bytes 23-25/26\r\n\r\nxyz\r\n");
-    expect(Number(result.headers.get("content-length"))).toBe(new TextEncoder().encode(text).length);
+    expect(Number(result.headers.get("content-length"))).toBe(
+      new TextEncoder().encode(text).length,
+    );
   });
 
   test("skips unsatisfiable members, returning 206 or 416 as appropriate", async () => {
@@ -168,7 +217,10 @@ describe("RFC 9110 multipart byte ranges", () => {
   test("limits amplification and preserves multipart HEAD metadata", async () => {
     expect(selectByteRanges("bytes=0-9,0-9", 10).kind).toBe("multipart");
     expect(selectByteRanges("bytes=0-9,0-9,0-9,0-9,0-9,0-9,0-9,0-9,0-9", 10).kind).toBe("full");
-    const response = await app.request("/range/10", { method: "HEAD", headers: { range: "bytes=0-1,4-5" } });
+    const response = await app.request("/range/10", {
+      method: "HEAD",
+      headers: { range: "bytes=0-1,4-5" },
+    });
     expect(response.status).toBe(206);
     expect(response.headers.get("content-type")).toContain("multipart/byteranges");
     expect(Number(response.headers.get("content-length"))).toBeGreaterThan(4);

@@ -1,12 +1,7 @@
 {
   "compilerOptions": {
     "target": "ESNext",
-    "lib": [
-      "ESNext",
-      "DOM",
-      "DOM.Iterable",
-      "WebWorker"
-    ],
+    "lib": ["ESNext", "DOM", "DOM.Iterable", "WebWorker"],
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "strict": true,
@@ -20,14 +15,9 @@
     "forceConsistentCasingInFileNames": true,
     "allowImportingTsExtensions": true,
     "resolveJsonModule": true,
-    "types": [
-      "bun",
-      "vite/client"
-    ],
+    "types": ["bun", "vite/client"],
     "paths": {
-      "@/*": [
-        "./src/*"
-      ]
+      "@/*": ["./src/*"]
     },
     "jsx": "preserve",
     "jsxImportSource": "@solidjs/web"
@@ -42,9 +32,5 @@
     "vitest.config.ts",
     "cloudflare.config.ts"
   ],
-  "exclude": [
-    "node_modules",
-    "dist",
-    ".wrangler"
-  ]
+  "exclude": ["node_modules", "dist", ".wrangler"]
 }

@@ -29,22 +29,38 @@ function allowedMethods(path: string): string[] {
   const allowed = new Set<string>(["OPTIONS"]);
   let found = false;
   for (const endpoint of endpoints) {
-    const pattern = endpoint.path.split("/").map((segment) =>
-      segment.startsWith("{") && segment.endsWith("}") ? "[^/]+" : segment.replace(/[.*+?^$()|[\]\\]/g, "\\$&")
-    ).join("/");
-    if (new RegExp("^" + pattern + "$").test(path) || (endpoint.path === "/anything" && path.startsWith("/anything/"))) {
+    const pattern = endpoint.path
+      .split("/")
+      .map((segment) =>
+        segment.startsWith("{") && segment.endsWith("}")
+          ? "[^/]+"
+          : segment.replace(/[.*+?^$()|[\]\\]/g, "\\$&"),
+      )
+      .join("/");
+    if (
+      new RegExp("^" + pattern + "$").test(path) ||
+      (endpoint.path === "/anything" && path.startsWith("/anything/"))
+    ) {
       found = true;
       if (endpoint.method === "ANY") {
-        for (const method of ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "QUERY"]) allowed.add(method);
+        for (const method of ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "QUERY"])
+          allowed.add(method);
       } else {
         allowed.add(endpoint.method);
         if (endpoint.method === "GET") allowed.add("HEAD");
       }
     }
   }
-  if (path === "/response-headers") { found = true; allowed.add("GET"); allowed.add("HEAD"); allowed.add("POST"); }
+  if (path === "/response-headers") {
+    found = true;
+    allowed.add("GET");
+    allowed.add("HEAD");
+    allowed.add("POST");
+  }
   if (path.startsWith("/__meta/") || path === "/openapi.json" || path === "/spec.json") {
-    found = true; allowed.add("GET"); allowed.add("HEAD");
+    found = true;
+    allowed.add("GET");
+    allowed.add("HEAD");
   }
   return found ? [...allowed] : [];
 }
@@ -52,7 +68,18 @@ function allowedMethods(path: string): string[] {
 app.options("/*", (c) => {
   const methods = allowedMethods(new URL(c.req.url).pathname);
   if (!methods.length) return error("Endpoint not found.", 404);
-  return new Response(null, { status: 204, headers: { "allow": methods.join(", "), "cache-control": "no-store", ...(new URL(c.req.url).pathname === "/patch/merge" ? { "accept-patch": mergePatchMediaType } : new URL(c.req.url).pathname === "/patch/json" ? { "accept-patch": jsonPatchMediaType } : {}) } });
+  return new Response(null, {
+    status: 204,
+    headers: {
+      allow: methods.join(", "),
+      "cache-control": "no-store",
+      ...(new URL(c.req.url).pathname === "/patch/merge"
+        ? { "accept-patch": mergePatchMediaType }
+        : new URL(c.req.url).pathname === "/patch/json"
+          ? { "accept-patch": jsonPatchMediaType }
+          : {}),
+    },
+  });
 });
 
 registerHttpSemanticsExtra(app);
@@ -85,7 +112,10 @@ app.on("HEAD", "/*", async (c) => {
 app.notFound((c) => {
   const path = new URL(c.req.url).pathname;
   const allowed = allowedMethods(path);
-  if (allowed.length) return problem("Method " + c.req.method + " is not allowed for " + path + ".", 405, { allow: allowed.join(", ") });
+  if (allowed.length)
+    return problem("Method " + c.req.method + " is not allowed for " + path + ".", 405, {
+      allow: allowed.join(", "),
+    });
   return error("Endpoint not found: " + escapeHtml(path), 404);
 });
 app.onError(() => error("Internal server error.", 500));

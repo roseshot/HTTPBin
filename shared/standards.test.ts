@@ -14,7 +14,9 @@ describe("RFC coverage catalog", () => {
   });
 
   test("distinguishes implemented subsets, demonstrations, and runtime controls", () => {
-    expect(new Set(standards.map((standard) => standard.level))).toEqual(new Set(["subset", "demonstration", "runtime"]));
+    expect(new Set(standards.map((standard) => standard.level))).toEqual(
+      new Set(["subset", "demonstration", "runtime"]),
+    );
     expect(standards.find((standard) => standard.rfc === 6750)?.level).toBe("demonstration");
     expect(standards.find((standard) => standard.rfc === 9113)?.level).toBe("runtime");
     expect(unsupportedCapabilities.length).toBeGreaterThan(0);

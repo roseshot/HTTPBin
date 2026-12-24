@@ -20,7 +20,9 @@ export function endpointLabels(i18n: ReturnType<typeof getI18n>) {
   const groupTitle = (group: Endpoint["group"]) => i18n.t(groupKeys[group].title);
   return {
     groupTitle,
-    endpointTitle: (endpoint: Endpoint) => i18n.locale === "en" ? endpoint.summary : groupTitle(endpoint.group) + " · " + endpoint.path,
-    endpointDescription: (endpoint: Endpoint) => i18n.locale === "en" ? endpoint.description : i18n.t(groupKeys[endpoint.group].description)
+    endpointTitle: (endpoint: Endpoint) =>
+      i18n.locale === "en" ? endpoint.summary : groupTitle(endpoint.group) + " · " + endpoint.path,
+    endpointDescription: (endpoint: Endpoint) =>
+      i18n.locale === "en" ? endpoint.description : i18n.t(groupKeys[endpoint.group].description),
   };
 }

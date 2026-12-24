@@ -11,7 +11,9 @@ function object(value: unknown): Record<string, unknown> {
 
 describe("HTTP request inspection", () => {
   test("echoes GET query parameters and headers", async () => {
-    const response = await app.request("/get?name=alice&name=bob", { headers: { "user-agent": "httpbin-test" } });
+    const response = await app.request("/get?name=alice&name=bob", {
+      headers: { "user-agent": "httpbin-test" },
+    });
     const data = object(await response.json());
     expect(response.status).toBe(200);
     expect(object(data.args).name).toEqual(["alice", "bob"]);
@@ -19,23 +21,38 @@ describe("HTTP request inspection", () => {
     expect(data.json).toBeNull();
   });
   test("echoes JSON POST bodies", async () => {
-    const response = await app.request("/post", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ hello: "world" }) });
+    const response = await app.request("/post", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ hello: "world" }),
+    });
     const data = object(await response.json());
     expect(data.json).toEqual({ hello: "world" });
     expect(data.data).toBe('{"hello":"world"}');
   });
   test("echoes URL-encoded forms", async () => {
-    const response = await app.request("/post", { method: "POST", headers: { "content-type": "application/x-www-form-urlencoded" }, body: "name=alice&name=bob" });
+    const response = await app.request("/post", {
+      method: "POST",
+      headers: { "content-type": "application/x-www-form-urlencoded" },
+      body: "name=alice&name=bob",
+    });
     const data = object(await response.json());
     expect(object(data.form).name).toEqual(["alice", "bob"]);
   });
   test("accepts arbitrary methods and paths", async () => {
-    const response = await app.request("/anything/example", { method: "PATCH", headers: { "content-type": "text/plain" }, body: "hello" });
+    const response = await app.request("/anything/example", {
+      method: "PATCH",
+      headers: { "content-type": "text/plain" },
+      body: "hello",
+    });
     expect(response.status).toBe(200);
     expect(object(await response.json()).data).toBe("hello");
   });
   test("rejects oversized requests", async () => {
-    const response = await app.request("/post", { method: "POST", body: "a".repeat(1024 * 1024 + 1) });
+    const response = await app.request("/post", {
+      method: "POST",
+      body: "a".repeat(1024 * 1024 + 1),
+    });
     expect(response.status).toBe(413);
   });
 });
@@ -51,21 +68,39 @@ describe("HTTP response behavior", () => {
     const nonce = /nonce="([^"]+)"/.exec(header)?.[1];
     expect(nonce).toBeTruthy();
     const realm = "HTTPBin";
-    const nc = "00000001", cnonce = "test-client";
+    const nc = "00000001",
+      cnonce = "test-client";
     const ha1 = md5Hex("demo:" + realm + ":secret");
     const ha2 = md5Hex("GET:" + uri);
     const response = md5Hex([ha1, nonce, nc, cnonce, "auth", ha2].join(":"));
-    const authorization = 'Digest username="demo", realm="' + realm + '", nonce="' + nonce + '", uri="' + uri + '", qop=auth, nc=' + nc + ', cnonce="' + cnonce + '", response="' + response + '"';
+    const authorization =
+      'Digest username="demo", realm="' +
+      realm +
+      '", nonce="' +
+      nonce +
+      '", uri="' +
+      uri +
+      '", qop=auth, nc=' +
+      nc +
+      ', cnonce="' +
+      cnonce +
+      '", response="' +
+      response +
+      '"';
     const authenticated = await app.request(uri, { headers: { authorization } });
     expect(authenticated.status).toBe(200);
     expect(object(await authenticated.json()).authenticated).toBe(true);
   });
   test("implements basic and bearer authentication", async () => {
     expect((await app.request("/basic-auth/demo/secret")).status).toBe(401);
-    const basic = await app.request("/basic-auth/demo/secret", { headers: { authorization: "Basic " + btoa("demo:secret") } });
+    const basic = await app.request("/basic-auth/demo/secret", {
+      headers: { authorization: "Basic " + btoa("demo:secret") },
+    });
     expect(object(await basic.json()).authenticated).toBe(true);
     expect((await app.request("/hidden-basic-auth/demo/secret")).status).toBe(404);
-    expect((await app.request("/bearer", { headers: { authorization: "Bearer token123" } })).status).toBe(200);
+    expect(
+      (await app.request("/bearer", { headers: { authorization: "Bearer token123" } })).status,
+    ).toBe(200);
   });
   test("redirects without server-side outbound fetch", async () => {
     const response = await app.request("/redirect/3");
@@ -92,8 +127,12 @@ describe("HTTP response behavior", () => {
   test("returns entity tags and conditional responses", async () => {
     const response = await app.request("/etag/demo");
     expect(response.headers.get("etag")).toBe('"demo"');
-    expect((await app.request("/etag/demo", { headers: { "if-none-match": '"demo"' } })).status).toBe(304);
-    expect((await app.request("/etag/demo", { headers: { "if-match": '"different"' } })).status).toBe(412);
+    expect(
+      (await app.request("/etag/demo", { headers: { "if-none-match": '"demo"' } })).status,
+    ).toBe(304);
+    expect(
+      (await app.request("/etag/demo", { headers: { "if-match": '"different"' } })).status,
+    ).toBe(412);
   });
   test("serves byte ranges and invalid range responses", async () => {
     const response = await app.request("/range/26", { headers: { range: "bytes=1-3" } });
@@ -108,7 +147,10 @@ describe("HTTP response behavior", () => {
   });
   test("streams newline-delimited JSON", async () => {
     const response = await app.request("/stream/3");
-    const lines = (await response.text()).trim().split("\n").map((line) => object(JSON.parse(line)));
+    const lines = (await response.text())
+      .trim()
+      .split("\n")
+      .map((line) => object(JSON.parse(line)));
     expect(lines.map((line) => line.id)).toEqual([0, 1, 2]);
   });
   test("simulates retryable responses with delay-seconds and HTTP-date", async () => {
@@ -124,7 +166,13 @@ describe("HTTP response behavior", () => {
     const retryTime = Date.parse(limited.headers.get("retry-after") || "");
     expect(retryTime).toBeGreaterThanOrEqual(before + 59000);
     expect(retryTime).toBeLessThanOrEqual(Date.now() + 60000);
-    for (const path of ["/retry-after/-1", "/retry-after/86401", "/retry-after/1.5", "/retry-after/1?status=200", "/retry-after/1?format=invalid"]) {
+    for (const path of [
+      "/retry-after/-1",
+      "/retry-after/86401",
+      "/retry-after/1.5",
+      "/retry-after/1?status=200",
+      "/retry-after/1?format=invalid",
+    ]) {
       expect((await app.request(path)).status).toBe(400);
     }
     const head = await app.request("/retry-after/0", { method: "HEAD" });
@@ -156,7 +204,12 @@ describe("Modern HTTP extension fixtures", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("incremental")).toBe("?1");
     expect(response.headers.get("content-type")).toContain("application/x-ndjson");
-    expect((await response.text()).trim().split("\n").map((line) => object(JSON.parse(line)).id)).toEqual([0, 1, 2]);
+    expect(
+      (await response.text())
+        .trim()
+        .split("\n")
+        .map((line) => object(JSON.parse(line)).id),
+    ).toEqual([0, 1, 2]);
     const head = await app.request("/stream/incremental/3", { method: "HEAD" });
     expect(head.headers.get("incremental")).toBe("?1");
     expect(await head.text()).toBe("");
@@ -171,7 +224,9 @@ describe("Modern HTTP extension fixtures", () => {
     expect(grouped.headers.get("cache-groups")).toBe('"demo", "other"');
     expect(grouped.headers.get("cache-control")).toBe("public, max-age=60");
     expect(object(await grouped.json()).groups).toEqual(["demo", "other"]);
-    const many = await app.request("/cache/groups/demo?" + Array.from({ length: 31 }, (_, i) => "group=g" + i).join("&"));
+    const many = await app.request(
+      "/cache/groups/demo?" + Array.from({ length: 31 }, (_, i) => "group=g" + i).join("&"),
+    );
     expect(many.headers.get("cache-groups")?.split(", ")).toHaveLength(32);
     const path = "/cache/groups/demo/invalidate?group=other";
     const invalidated = await app.request(path, { method: "POST" });
@@ -179,30 +234,50 @@ describe("Modern HTTP extension fixtures", () => {
     expect(invalidated.headers.get("cache-group-invalidation")).toBe('"demo", "other"');
     expect(await invalidated.text()).toBe("");
     expect((await app.request(path)).status).toBe(405);
-    expect((await app.request(path, { method: "OPTIONS" })).headers.get("allow")).toBe("OPTIONS, POST");
+    expect((await app.request(path, { method: "OPTIONS" })).headers.get("allow")).toBe(
+      "OPTIONS, POST",
+    );
     expect((await app.request("/cache/groups/demo?group=%22")).status).toBe(400);
     expect((await app.request("/cache/groups/" + "a".repeat(33))).status).toBe(400);
   });
   test("publishes API discovery and templated links", async () => {
     const catalog = await app.request("https://example.test/.well-known/api-catalog");
-    expect(catalog.headers.get("content-type")).toBe('application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"');
-    expect(await catalog.json()).toEqual({ linkset: [{
-      anchor: "https://example.test/",
-      "service-desc": [{ href: "https://example.test/openapi.json", type: "application/json" }],
-      "service-doc": [{ href: "https://example.test/docs", type: "text/html" }],
-    }] });
+    expect(catalog.headers.get("content-type")).toBe(
+      'application/linkset+json; profile="https://www.rfc-editor.org/info/rfc9727"',
+    );
+    expect(await catalog.json()).toEqual({
+      linkset: [
+        {
+          anchor: "https://example.test/",
+          "service-desc": [{ href: "https://example.test/openapi.json", type: "application/json" }],
+          "service-doc": [{ href: "https://example.test/docs", type: "text/html" }],
+        },
+      ],
+    });
     expect((await app.request("/openapi.json")).headers.get("link")).toContain('rel="api-catalog"');
-    expect((await app.request("/links/template")).headers.get("link-template")).toBe('"/links/header{?page}"; rel="collection"');
+    expect((await app.request("/links/template")).headers.get("link-template")).toBe(
+      '"/links/header{?page}"; rel="collection"',
+    );
   });
   test("simulates cache and proxy status without real forwarding", async () => {
     const hit = await app.request("/cache/status");
     expect(hit.headers.get("cache-status")).toBe("HTTPBinFixture; hit; ttl=60");
     expect(object(await hit.json()).simulated).toBe(true);
-    expect((await app.request("/cache/status?scenario=miss")).headers.get("cache-status")).toContain("fwd=uri-miss");
-    expect((await app.request("/cache/status?scenario=stale")).headers.get("cache-status")).toContain("fwd-status=304");
+    expect(
+      (await app.request("/cache/status?scenario=miss")).headers.get("cache-status"),
+    ).toContain("fwd=uri-miss");
+    expect(
+      (await app.request("/cache/status?scenario=stale")).headers.get("cache-status"),
+    ).toContain("fwd-status=304");
     expect((await app.request("/cache/status?scenario=invalid")).status).toBe(400);
-    expect((await app.request("/proxy/status")).headers.get("proxy-status")).toContain("received-status=200");
-    for (const [scenario, status] of [["dns_error", 502], ["connection_refused", 502], ["connection_timeout", 504]] as const) {
+    expect((await app.request("/proxy/status")).headers.get("proxy-status")).toContain(
+      "received-status=200",
+    );
+    for (const [scenario, status] of [
+      ["dns_error", 502],
+      ["connection_refused", 502],
+      ["connection_timeout", 504],
+    ] as const) {
       const response = await app.request("/proxy/status?scenario=" + scenario);
       expect(response.status).toBe(status);
       expect(response.headers.get("proxy-status")).toBe("HTTPBinFixture; error=" + scenario);
@@ -213,9 +288,16 @@ describe("Modern HTTP extension fixtures", () => {
   test("documents extension media types, statuses and headers", async () => {
     const spec = object(await (await app.request("/openapi.json")).json());
     const paths = object(spec.paths);
-    const response = (path: string, method: string, code: string) => object(object(object(object(paths[path])[method]).responses)[code]);
-    expect(object(response("/stream/incremental/{n}", "get", "200").headers).Incremental).toBeDefined();
-    expect(object(response("/.well-known/api-catalog", "get", "200").content)["application/linkset+json"]).toBeDefined();
+    const response = (path: string, method: string, code: string) =>
+      object(object(object(object(paths[path])[method]).responses)[code]);
+    expect(
+      object(response("/stream/incremental/{n}", "get", "200").headers).Incremental,
+    ).toBeDefined();
+    expect(
+      object(response("/.well-known/api-catalog", "get", "200").content)[
+        "application/linkset+json"
+      ],
+    ).toBeDefined();
     expect(response("/cache/groups/{group}/invalidate", "post", "204").content).toBeUndefined();
     expect(object(response("/proxy/status", "get", "504").headers)["Proxy-Status"]).toBeDefined();
     expect(response("/stream/incremental/{n}", "head", "200").content).toBeUndefined();
