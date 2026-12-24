@@ -17,7 +17,7 @@ Designed around modern HTTP semantics rather than compatibility with the origina
 
 ## Quick start
 
-Requires [Bun](https://bun.sh) and Node.js 24.
+Requires [Bun](https://bun.sh) 1.5.0 and Node.js 26.15.1 (LTS). The `packageManager` field and `.node-version` pin the toolchain used by GitHub Actions and Cloudflare Workers Builds.
 
 ```sh
 bun install
@@ -49,7 +49,7 @@ bun run build
 - `shared/` contains endpoint metadata and RFC coverage shared by the API and interface.
 - Tests live beside their modules; `tests/` contains Vitest interaction tests. Keep editable state with its closest owner using Solid signals and stores, use memos for computed values, and reserve effects for external synchronization. Request construction stays framework-independent; lifecycle cleanup handles pending requests, object URLs and timers.
 
-Dependencies are pinned in `bun.lock`. CI runs frozen installation, Oxlint, strict TypeScript checks, Bun unit/API tests, Vitest component tests, Vite builds, and a credential-free Cloudflare deployment dry-run.
+Dependencies are pinned in `bun.lock`. Use the latest stable releases and the current Node.js LTS when updating the toolchain; validate changes before deploying. CI runs frozen installation, Oxlint, strict TypeScript checks, Bun unit/API tests, Vitest component tests, Vite builds, and a credential-free Cloudflare deployment dry-run.
 
 ## Deployment
 

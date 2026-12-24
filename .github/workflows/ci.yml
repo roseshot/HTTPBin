@@ -78,6 +78,11 @@ jobs:
         if: steps.changes.outputs.run == 'true'
         with:
           fetch-depth: 0 # Include tags for accurate build-version metadata
+      - uses: actions/setup-node@v7
+        if: steps.changes.outputs.run == 'true'
+        with:
+          node-version-file: .node-version
+          package-manager-cache: false
       - uses: oven-sh/setup-bun@v2
         if: steps.changes.outputs.run == 'true'
       - run: bun install --frozen-lockfile
