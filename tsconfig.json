@@ -1,7 +1,7 @@
 {
   "compilerOptions": {
-    "target": "ESNext",
-    "lib": ["ESNext", "DOM", "DOM.Iterable", "WebWorker"],
+    "target": "ES2026",
+    "lib": ["ES2026", "DOM", "DOM.Iterable", "WebWorker"],
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "strict": true,
@@ -32,5 +32,5 @@
     "vitest.config.ts",
     "cloudflare.config.ts"
   ],
-  "exclude": ["node_modules", "dist", ".wrangler"]
+  "exclude": ["node_modules", "dist", ".cloudflare", ".wrangler"]
 }

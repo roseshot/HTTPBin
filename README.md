@@ -52,6 +52,8 @@ bun run build
 
 Format supported repository files with `bun run format`. The pinned Bun formatter uses the shared `bunfig.toml` rules (two spaces, double quotes, semicolons, and a 100-column print width); generated and lock files are excluded. CI checks formatting even on documentation-only changes.
 
+TypeScript targets the fixed ES2026 language and standard-library level, using native ESM (`module: ESNext`) for Vite to bundle. The Worker build targets ES2026; the browser build keeps Vite's `baseline-widely-available` compatibility target. Build targets handle syntax, not polyfills for unsupported runtime APIs.
+
 Dependencies are pinned in `bun.lock`. Use the latest stable releases and the current Node.js LTS when updating the toolchain; validate changes before deploying. CI runs frozen installation, Oxlint, strict TypeScript checks, Bun unit/API tests, Vitest component tests, Vite builds, and a credential-free Cloudflare deployment dry-run.
 
 ## Deployment
